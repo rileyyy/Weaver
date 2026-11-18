@@ -6,8 +6,9 @@ and drilling in from it shows each lane's children whatever their status
 or dates. The rule stays as a filter anyone can turn on and save in their
 own View.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `View.Overview()` no longer sets `ScheduledOrInProgressOnly`
-- [ ] Glossary, ADR-0006, architecture doc and MCP tool descriptions say what Overview now shows
-- [ ] Tests updated to the new Overview, with the commit saying the change is intended
+- [x] `View.Overview()` no longer sets `ScheduledOrInProgressOnly`
+- [x] Glossary, ADR-0006, architecture doc and MCP tool descriptions say what Overview now shows
+- [x] Tests updated to the new Overview, with the commit saying the change is intended
+  - Domain, Application and API unit tests pass. The Postgres integration tests build but weren't run (no Docker on this machine); none of them assert Overview's rule.

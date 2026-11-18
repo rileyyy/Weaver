@@ -33,6 +33,24 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-11-18 — Board fixes from first use
+
+`feature/board-usability-feedback` (tickets 01–03 of
+[the board usability feedback](.scratch/board-usability-feedback/spec.md)).
+
+- **Overview shows every item**, with old Done items still hidden. It used
+  to show only items in a Doing status or with dates, and that rule
+  followed every drill-down: a lane showed only its Doing children, and
+  the Hierarchy left out undated sub-items. The rule is still a filter a
+  saved View can turn on ("Only in progress or scheduled").
+- **Each swim-lane cell has a "+"** that opens a title field in place.
+  Enter creates the item under that lane in that column's status and
+  leaves the field open for the next one; Escape closes it. Creating no
+  longer blanks the board while it reloads.
+- **The Backlog tab is hidden.** It showed the same items as the
+  Hierarchy with less to do with them. Its code and the server's
+  Backlog-only query stay.
+
 ## 2026-11-12 — A Space's history
 
 `feature/read-space-history` (ticket 47 of
