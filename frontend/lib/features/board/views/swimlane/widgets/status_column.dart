@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:weaver/features/board/models/swimlane.dart';
 import 'package:weaver/features/board/models/work_item_card.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_layout.dart';
+import 'package:weaver/features/board/views/swimlane/widgets/add_card_field.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/card_drop_side.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/card_drop_zones.dart';
 import 'package:weaver/features/board/widgets/board_card.dart';
@@ -19,6 +20,11 @@ typedef CardDropCallback =
       String? beforeCardId,
     });
 
+/// Creates an item titled [title] under the lane [laneId] in [statusId];
+/// resolves to whether it was created.
+typedef CardCreateCallback =
+    Future<bool> Function(String laneId, String statusId, String title);
+
 class StatusColumn extends StatelessWidget {
   const StatusColumn({
     super.key,
@@ -28,6 +34,7 @@ class StatusColumn extends StatelessWidget {
     required this.cardHeight,
     required this.isCollapsed,
     required this.onCardDropped,
+    required this.onCardCreated,
     required this.onCardDetailsOpened,
     required this.onAssignRequested,
     required this.onAddTagsRequested,
@@ -49,6 +56,7 @@ class StatusColumn extends StatelessWidget {
   final bool isCollapsed;
 
   final CardDropCallback onCardDropped;
+  final CardCreateCallback onCardCreated;
   final void Function(WorkItemCard card) onCardDetailsOpened;
   final void Function(String workItemId, String? currentAssigneeId)
   onAssignRequested;
@@ -118,18 +126,35 @@ class StatusColumn extends StatelessWidget {
           ),
           // The row's height (computed by SwimlaneView) already fits the
           // busiest column's cards plus a free slot, so this Wrap never
-          // needs to scroll internally; it just fills the space given.
-          child: Wrap(
+          // needs to scroll internally; it just fills the space given. That
+          // free slot is always the bottom-right one, which is where the
+          // add field sits.
+          child: Stack(
             children: [
-              for (final card in cards)
-                isManualOrder
-                    ? _withDropZones(
-                        cards,
-                        card,
-                        showsIndicatorAfter:
-                            endIndicatorShown && card == cards.last,
-                      )
-                    : _cardSlot(card),
+              Wrap(
+                children: [
+                  for (final card in cards)
+                    isManualOrder
+                        ? _withDropZones(
+                            cards,
+                            card,
+                            showsIndicatorAfter:
+                                endIndicatorShown && card == cards.last,
+                          )
+                        : _cardSlot(card),
+                ],
+              ),
+              Positioned(
+                right: cardGridSpacing / 2,
+                bottom: cardGridSpacing / 2,
+                child: AddCardField(
+                  width: cardWidth,
+                  height: cardHeight,
+                  statusName: status.name,
+                  onSubmitted: (title) =>
+                      onCardCreated(swimlane.parentId, status.id, title),
+                ),
+              ),
             ],
           ),
         );

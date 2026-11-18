@@ -987,6 +987,47 @@ void main() {
     },
   );
 
+  test('creating keeps the board on screen while it reloads', () async {
+    final loadingStates = <bool>[];
+    viewModel.addListener(() => loadingStates.add(viewModel.isLoading));
+
+    final created = await viewModel.createInLane(
+      laneId: 'lane-a',
+      statusId: 'todo',
+      title: 'New card',
+    );
+
+    expect(created, isTrue);
+    expect(repository.creates, ['New card->lane-a/todo']);
+    expect(repository.requestedScopes, [null, null]);
+    expect(loadingStates, isNot(contains(true)));
+  });
+
+  test('createInLane reports a failed create and says it failed', () async {
+    final failingRepository = _TestBoardRepository(
+      createError: const ApiException('boom'),
+    );
+    final failingViewModel = BoardViewModel(
+      failingRepository,
+      WorkItemStore(),
+      FakeViewRepository(),
+    );
+    await failingViewModel.load();
+
+    final created = await failingViewModel.createInLane(
+      laneId: 'lane-a',
+      statusId: 'todo',
+      title: 'New card',
+    );
+
+    expect(created, isFalse);
+    expect(
+      failingViewModel.moveError,
+      'Could not create "New card". Try again.',
+    );
+    expect(failingViewModel.swimlanes, isNotEmpty);
+  });
+
   test(
     'retry after a successful create never creates the item again',
     () async {

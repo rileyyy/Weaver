@@ -647,6 +647,11 @@ class _BoardViewState extends State<BoardView>
     statuses: section.statuses,
     swimlaneListenables: section.lanes,
     onCardDropped: _viewModel.moveCard,
+    onCardCreated: (laneId, statusId, title) => _viewModel.createInLane(
+      laneId: laneId,
+      statusId: statusId,
+      title: title,
+    ),
     onCardReparented: _viewModel.reparentCard,
     onCardDetailsOpened: _openDetails,
     onSwimlaneLabelTapped: _openDetailsById,

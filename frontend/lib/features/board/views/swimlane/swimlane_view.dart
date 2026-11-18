@@ -26,6 +26,7 @@ class SwimlaneView extends StatelessWidget {
     required this.statuses,
     required this.swimlaneListenables,
     required this.onCardDropped,
+    required this.onCardCreated,
     required this.onCardReparented,
     required this.onCardDetailsOpened,
     required this.onSwimlaneLabelTapped,
@@ -44,6 +45,7 @@ class SwimlaneView extends StatelessWidget {
   final List<WorkItemStatus> statuses;
   final List<ValueListenable<Swimlane>> swimlaneListenables;
   final CardDropCallback onCardDropped;
+  final CardCreateCallback onCardCreated;
   final Future<void> Function(WorkItemCard card, String newParentId)
   onCardReparented;
   final void Function(WorkItemCard card) onCardDetailsOpened;
@@ -181,6 +183,7 @@ class SwimlaneView extends StatelessWidget {
                       cardHeight: cardHeight,
                       isCollapsed: collapsedSwimlaneIds.contains(lane.parentId),
                       onCardDropped: onCardDropped,
+                      onCardCreated: onCardCreated,
                       onCardDetailsOpened: onCardDetailsOpened,
                       onAssignRequested: onAssignRequested,
                       onAddTagsRequested: onAddTagsRequested,

@@ -79,6 +79,7 @@ void main() {
               ],
               onCardDropped: (card, statusId, {beforeCardId}) async =>
                   statusDrops.add((card.id, statusId, beforeCardId)),
+              onCardCreated: (_, _, _) async => true,
               onCardReparented: (card, parentId) async =>
                   reparents.add((card.id, parentId)),
               onCardDetailsOpened: (_) {},
