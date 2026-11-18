@@ -165,7 +165,7 @@ public class ViewServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(overview.IsBuiltIn, Is.True);
-            Assert.That(overview.ScheduledOrInProgressOnly, Is.True);
+            Assert.That(overview.ScheduledOrInProgressOnly, Is.False);
         });
     }
 
@@ -244,16 +244,16 @@ public class ViewServiceTests
     }
 
     [Test]
-    public async Task RunAsync_OfOverview_ListsDoingAndDatedWorkInEverySpace()
+    public async Task RunAsync_OfOverview_ListsAllWorkInEverySpace()
     {
         var doing = await CreateAsync("Started", _home, _home.Doing);
         var dated = await CreateAsync("Market stall", _village, _village.ToDo);
         await _workItems.RescheduleAsync(dated.Id, new DateOnly(2026, 11, 20), null);
-        await CreateAsync("Someday", _home, _home.ToDo);
+        var undated = await CreateAsync("Someday", _home, _home.ToDo);
 
         var page = await _views.RunAsync(View.OverviewId, new ViewWindow());
 
-        Assert.That(page.Items.Select(i => i.Id), Is.EquivalentTo(new[] { doing.Id, dated.Id }));
+        Assert.That(page.Items.Select(i => i.Id), Is.EquivalentTo(new[] { doing.Id, dated.Id, undated.Id }));
     }
 
     [Test]

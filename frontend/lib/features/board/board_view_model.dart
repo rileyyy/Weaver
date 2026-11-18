@@ -276,7 +276,7 @@ class BoardViewModel extends ViewModel {
   /// for every Space.
   Set<String> get selectedSpaceIds => _filters.spaceIds;
 
-  /// Overview's rule: only items in a Doing status or with dates show.
+  /// The scheduled-or-in-progress rule: only items in a Doing status or with dates show.
   bool get scheduledOrInProgressOnly => _filters.scheduledOrInProgressOnly;
 
   /// True once a load found no Space at all: there's nothing to show until
@@ -1075,7 +1075,7 @@ class BoardViewModel extends ViewModel {
   void setShowDone(bool showDone) =>
       _setFilters(_filters.withShowDone(showDone));
 
-  /// Turns Overview's rule on or off: only items in a Doing status or with
+  /// Turns the scheduled-or-in-progress rule on or off: only items in a Doing status or with
   /// dates.
   void setScheduledOrInProgressOnly(bool only) =>
       _setFilters(_filters.withScheduledOrInProgressOnly(only));

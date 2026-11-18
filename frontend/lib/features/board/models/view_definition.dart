@@ -40,7 +40,7 @@ class ViewDefinition {
   /// False shows Done items however long ago they were completed.
   final bool applyDoneHiding;
 
-  /// Overview's rule: only items in a Doing status or with dates.
+  /// The scheduled-or-in-progress rule: only items in a Doing status or with dates.
   final bool scheduledOrInProgressOnly;
   final ViewLayout layout;
 

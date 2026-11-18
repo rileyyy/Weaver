@@ -45,7 +45,7 @@ class WorkItemQuery {
   /// Only the Backlog: items that aren't Done and have no dates (ADR-0003).
   final bool backlogOnly;
 
-  /// Overview's rule: only items in a Doing status or with dates in the
+  /// The scheduled-or-in-progress rule: only items in a Doing status or with dates in the
   /// window (any dated item with no window), plus their undated ancestors.
   final bool scheduledOrInProgressOnly;
 

@@ -73,10 +73,10 @@ cards that move between status columns. It isn't a stored entity (the old
 Board entity was removed in ticket 11).
 
 **Overview**
-: The built-in View of all scheduled and in-progress work across every
-Space: every item in a Doing-category status or with dates in the window.
-It can't be changed or deleted, and it's the default View until a user
-picks another.
+: The built-in View of all work across every Space, with old Done items
+hidden. It can't be changed or deleted, and it's the default View until a
+user picks another. (Until 2026-11 it showed only items in a Doing-category
+status or with dates. That rule is now a filter a saved View can turn on.)
 
 **Agenda**
 : A list layout of dated work grouped by day, suited to phones: Overdue,

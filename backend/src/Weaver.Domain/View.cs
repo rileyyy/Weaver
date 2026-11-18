@@ -69,8 +69,9 @@ public class View : IHasUpdatedAt
     }
 
     /// <summary>
-    /// Overview: everything in a Doing status or dated in the window, across every Space, with
-    /// old Done items hidden. A new instance each time, never stored.
+    /// Overview: every work item in every Space, with old Done items hidden. It leaves the
+    /// scheduled-or-in-progress rule off, because drilling in from it would otherwise hide every
+    /// undated To Do and Done child. A new instance each time, never stored.
     /// </summary>
     public static View Overview() => new()
     {
@@ -78,7 +79,6 @@ public class View : IHasUpdatedAt
         Name = OverviewName,
         TagMatch = TagMatch.Any,
         ApplyDoneHiding = true,
-        ScheduledOrInProgressOnly = true,
         Layout = ViewLayout.Board,
     };
 

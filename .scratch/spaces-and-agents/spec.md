@@ -92,8 +92,9 @@ they belong to rather than in a later milestone.
 - **Views** are saved, shared server queries that can span Spaces and pick
   a layout: Board, Hierarchy, Roadmap or Agenda.
   - Each user picks a default View.
-  - **Overview** is a built-in View of all scheduled and in-progress work
-    across Spaces.
+  - **Overview** is a built-in View of all work across Spaces (amended
+    2026-11-18: it first showed only scheduled and in-progress work; see
+    `.scratch/board-usability-feedback/`).
   - Views replace the Board entity.
 - The Board and Roadmap show only items whose dates overlap the window.
   - A parent with no dates of its own appears when any of its children

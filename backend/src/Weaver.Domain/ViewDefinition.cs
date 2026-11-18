@@ -7,7 +7,7 @@ namespace Weaver.Domain;
 /// </summary>
 /// <param name="SpaceIds">The Spaces it shows; empty for every Space.</param>
 /// <param name="ApplyDoneHiding">False to show Done items however long ago they were completed.</param>
-/// <param name="ScheduledOrInProgressOnly">Overview's rule: only Doing items and dated ones.</param>
+/// <param name="ScheduledOrInProgressOnly">The scheduled-or-in-progress rule: only Doing items and dated ones.</param>
 public sealed record ViewDefinition(
     string Name,
     IReadOnlyList<Guid> SpaceIds,

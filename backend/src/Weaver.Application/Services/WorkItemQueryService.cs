@@ -100,7 +100,7 @@ public class WorkItemQueryService(
     /// ADR-0003's rule: an item with dates matches when they overlap the window; an item with
     /// none matches only through a descendant that matches the whole query, so a Board or Roadmap
     /// can still draw the undated parent a listed item sits under, and never one with nothing
-    /// listed beneath it. A dated parent is judged by its own dates alone. Overview's rule
+    /// listed beneath it. A dated parent is judged by its own dates alone. The scheduled-or-in-progress rule
     /// (<see cref="WorkItemQuery.ScheduledOrInProgressOnly"/>) also lists every Doing item,
     /// whatever its dates, and brings in its undated ancestors the same way.
     /// </summary>

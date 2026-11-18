@@ -99,7 +99,7 @@ public class ViewTests
     }
 
     [Test]
-    public void Overview_IsBuiltIn_AndListsScheduledOrInProgressWorkInEverySpace()
+    public void Overview_IsBuiltIn_AndListsAllWorkInEverySpace()
     {
         var overview = View.Overview();
 
@@ -109,7 +109,7 @@ public class ViewTests
             Assert.That(overview.IsBuiltIn, Is.True);
             Assert.That(overview.Name, Is.EqualTo("Overview"));
             Assert.That(overview.SpaceIds, Is.Empty);
-            Assert.That(overview.ScheduledOrInProgressOnly, Is.True);
+            Assert.That(overview.ScheduledOrInProgressOnly, Is.False);
             Assert.That(overview.ApplyDoneHiding, Is.True);
         });
     }

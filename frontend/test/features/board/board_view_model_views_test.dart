@@ -216,14 +216,17 @@ void main() {
       );
     });
 
-    test("asks for Overview's rule over every Space shown", () async {
-      await loaded();
-      await pumpEventQueue();
+    test(
+      'asks for the scheduled-or-in-progress rule over every Space shown',
+      () async {
+        await loaded();
+        await pumpEventQueue();
 
-      final query = repository.queries.last;
-      expect(query.scheduledOrInProgressOnly, isTrue);
-      expect(query.spaceIds, {'home', 'village'});
-    });
+        final query = repository.queries.last;
+        expect(query.scheduledOrInProgressOnly, isTrue);
+        expect(query.spaceIds, {'home', 'village'});
+      },
+    );
   });
 
   test('with no Spaces there is no board to show or create in', () async {

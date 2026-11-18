@@ -247,23 +247,26 @@ void main() {
       expect(definition.layout, ViewLayout.roadmap);
     });
 
-    test("asks for Overview's rule on the board", () {
+    test('asks for the scheduled-or-in-progress rule on the board', () {
       final query = none.withView(outside).toQuery({'home'});
 
       expect(query.scheduledOrInProgressOnly, isTrue);
       expect(query.isUnfiltered, isFalse);
     });
 
-    test("leaves Overview's rule off the Roadmap, which only shows dated "
-        'items', () {
-      final query = none
-          .withView(outside)
-          .toRoadmapQuery(
-            {'home'},
-            (start: DateTime(2026, 11, 1), end: DateTime(2026, 11, 30)),
-          )!;
+    test(
+      'leaves the scheduled-or-in-progress rule off the Roadmap, which only shows dated '
+      'items',
+      () {
+        final query = none
+            .withView(outside)
+            .toRoadmapQuery(
+              {'home'},
+              (start: DateTime(2026, 11, 1), end: DateTime(2026, 11, 30)),
+            )!;
 
-      expect(query.scheduledOrInProgressOnly, isFalse);
-    });
+        expect(query.scheduledOrInProgressOnly, isFalse);
+      },
+    );
   });
 }

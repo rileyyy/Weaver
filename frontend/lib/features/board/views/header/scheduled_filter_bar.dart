@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// The Filters dialog's switch for Overview's rule: only items in a Doing
+/// The Filters dialog's switch for the scheduled-or-in-progress rule: only items in a Doing
 /// status or with dates (in the time frame, when one is set).
 class ScheduledFilterBar extends StatelessWidget {
   const ScheduledFilterBar({
