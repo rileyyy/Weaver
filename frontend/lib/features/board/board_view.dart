@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/theme/app_theme.dart';
 import 'package:weaver/features/board/agenda_view_model.dart';
-import 'package:weaver/features/board/backlog_view_model.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/models/board_section.dart';
 import 'package:weaver/features/board/models/saved_view.dart';
@@ -14,7 +13,6 @@ import 'package:weaver/features/board/repeating_items_view_model.dart';
 import 'package:weaver/features/board/saved_views_view_model.dart';
 import 'package:weaver/features/board/trash_view_model.dart';
 import 'package:weaver/features/board/views/agenda/agenda_view.dart';
-import 'package:weaver/features/board/views/backlog/backlog_view.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
 import 'package:weaver/features/board/views/header/done_filter_bar.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
@@ -35,7 +33,6 @@ import 'package:weaver/features/board/widgets/add_tags_dialog.dart';
 import 'package:weaver/features/board/widgets/assign_dialog.dart';
 import 'package:weaver/features/board/widgets/create_work_item_dialog.dart';
 import 'package:weaver/features/board/widgets/space_section_header.dart';
-import 'package:weaver/shared/models/space.dart';
 import 'package:weaver/shared/navigation/admin_page_opener.dart';
 import 'package:weaver/shared/navigation/work_item_detail_opener.dart';
 import 'package:weaver/shared/widgets/confirm_action.dart';
@@ -73,7 +70,6 @@ class _BoardViewState extends State<BoardView>
   final RepeatingItemsViewModel _repeatingViewModel =
       getIt<RepeatingItemsViewModel>();
   final TrashViewModel _trashViewModel = getIt<TrashViewModel>();
-  final BacklogViewModel _backlogViewModel = getIt<BacklogViewModel>();
   final AgendaViewModel _agendaViewModel = getIt<AgendaViewModel>();
   final SavedViewsViewModel _savedViews = getIt<SavedViewsViewModel>();
   final TextEditingController _searchController = TextEditingController();
@@ -141,7 +137,6 @@ class _BoardViewState extends State<BoardView>
     if (_viewModel.currentView case final view?) {
       _tabController.index = BoardTab.showing(_layoutToOpen(view)).index;
     }
-    _loadBacklogIfShown();
   }
 
   /// [view]'s layout, except that Overview, whose layout can't be changed,
@@ -155,16 +150,6 @@ class _BoardViewState extends State<BoardView>
     _searchDebounce?.cancel();
     await _viewModel.openView(view);
     if (mounted) _showOpenView();
-  }
-
-  Future<void> _focusSpace(Space space) async {
-    await _viewModel.focusSpace(space);
-    if (mounted) _loadBacklogIfShown();
-  }
-
-  Future<void> _setSpaces(Set<String> spaceIds) async {
-    await _viewModel.setSpaces(spaceIds);
-    if (mounted) _loadBacklogIfShown();
   }
 
   ViewLayout get _currentLayout => BoardTab.values[_tabController.index].layout;
@@ -249,7 +234,6 @@ class _BoardViewState extends State<BoardView>
       ..dispose();
     _repeatingViewModel.dispose();
     _trashViewModel.dispose();
-    _backlogViewModel.dispose();
     _agendaViewModel.dispose();
     _savedViews
       ..removeListener(_showViewErrorIfAny)
@@ -291,7 +275,6 @@ class _BoardViewState extends State<BoardView>
       if (_tabController.index == BoardTab.agenda.index) {
         unawaited(_agendaViewModel.load());
       }
-      _loadBacklogIfShown();
     }
     final needsHierarchyData =
         _tabController.index == BoardTab.hierarchy.index ||
@@ -300,17 +283,6 @@ class _BoardViewState extends State<BoardView>
     if (needsHierarchyData && !_viewModel.hierarchyLoaded) {
       unawaited(_viewModel.loadHierarchy());
     }
-  }
-
-  /// Reloaded on every visit, like the Trash: items created or given dates
-  /// elsewhere change what's in it.
-  void _loadBacklogIfShown() {
-    final spaces = _viewModel.shownSpaces;
-    if (_tabController.index != BoardTab.backlog.index || spaces.isEmpty) {
-      _backlogViewModel.stopRefreshing();
-      return;
-    }
-    unawaited(_backlogViewModel.load(spaces));
   }
 
   /// Detail-dialog edits reach the board through the shared item store. The
@@ -437,7 +409,7 @@ class _BoardViewState extends State<BoardView>
                 SpaceFilterBar(
                   spaces: _viewModel.spaces,
                   selectedIds: _viewModel.selectedSpaceIds,
-                  onChanged: (ids) => unawaited(_setSpaces(ids)),
+                  onChanged: (ids) => unawaited(_viewModel.setSpaces(ids)),
                 ),
                 ScheduledFilterBar(
                   only: _viewModel.scheduledOrInProgressOnly,
@@ -568,13 +540,8 @@ class _BoardViewState extends State<BoardView>
                             onItemOpened: _openDetailsById,
                             onAddTagsRequested: _openAddTagsDialog,
                             onSpaceTapped: (space) =>
-                                unawaited(_focusSpace(space)),
+                                unawaited(_viewModel.focusSpace(space)),
                           ),
-                        ),
-                        BacklogView(
-                          viewModel: _backlogViewModel,
-                          spaces: _viewModel.shownSpaces,
-                          onItemOpened: _openDetailsById,
                         ),
                         ListenableBuilder(
                           listenable: _viewModel.itemChanges,
@@ -584,7 +551,7 @@ class _BoardViewState extends State<BoardView>
                             onAssignRequested: _openAssignDialog,
                             onAddTagsRequested: _openAddTagsDialog,
                             onSpaceTapped: (space) =>
-                                unawaited(_focusSpace(space)),
+                                unawaited(_viewModel.focusSpace(space)),
                           ),
                         ),
                         RepeatingView(
@@ -662,7 +629,8 @@ class _BoardViewState extends State<BoardView>
                 if (sections.length > 1)
                   SpaceSectionHeader(
                     space: section.space,
-                    onTap: () => unawaited(_focusSpace(section.space)),
+                    onTap: () =>
+                        unawaited(_viewModel.focusSpace(section.space)),
                   ),
                 _buildSection(section, constraints.maxWidth),
               ],

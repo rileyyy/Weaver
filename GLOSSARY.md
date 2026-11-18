@@ -86,7 +86,8 @@ day it's on from today on.
 
 **Backlog**
 : Every work item that isn't Done and has no dates. Time-framed layouts
-don't show Backlog items. It has its own tab, grouped by parent.
+don't show Backlog items. Its tab, grouped by parent, is hidden for now
+(the Hierarchy shows the same items); agents still query it over MCP.
 
 **When**
 : An optional free-text phrase on a work item ("before the Christmas market",

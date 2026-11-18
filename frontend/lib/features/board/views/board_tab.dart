@@ -2,11 +2,14 @@ import 'package:weaver/features/board/models/view_layout.dart';
 
 /// The board's alternate views, selected via the tabs in the top bar, in
 /// tab order.
+///
+/// The Backlog has no tab for now: it read as a weaker Hierarchy. Its view
+/// and view model are kept so it can come back once it offers something
+/// the Hierarchy doesn't.
 enum BoardTab {
   swimLanes('Swim Lanes'),
   agenda('Agenda'),
   roadmap('Roadmap'),
-  backlog('Backlog'),
   hierarchy('Hierarchy'),
   repeating('Repeating'),
   trash('Trash');
@@ -24,8 +27,7 @@ enum BoardTab {
   };
 
   /// The layout this tab shows, or the Board for a tab that isn't a
-  /// layout (Backlog, Repeating, Trash), so a View saved there opens on
-  /// the Board.
+  /// layout (Repeating, Trash), so a View saved there opens on the Board.
   ViewLayout get layout => switch (this) {
     roadmap => ViewLayout.roadmap,
     hierarchy => ViewLayout.hierarchy,
