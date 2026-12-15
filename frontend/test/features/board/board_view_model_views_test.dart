@@ -48,6 +48,10 @@ const _villageOnly = SavedView(
 /// test can tell which Spaces the board is showing.
 class _SpacesRepository implements BoardRepository {
   List<Space> spaces = const [_home, _village];
+
+  /// Each Space's status names in order, ids `<space id>-<name>`; a Space
+  /// left out has one status, `<space id>-todo` named To Do.
+  Map<String, List<String>> statusNames = {};
   final List<String> boardLoads = [];
   final List<String> allItemLoads = [];
   final List<String> creates = [];
@@ -70,7 +74,13 @@ class _SpacesRepository implements BoardRepository {
   Future<BoardData> loadBoard(String spaceId, String? scopeItemId) async {
     boardLoads.add('$spaceId/$scopeItemId');
     return BoardData(
-      statuses: [WorkItemStatus(id: '$spaceId-todo', name: 'To Do', order: 0)],
+      statuses: switch (statusNames[spaceId]) {
+        final names? => [
+          for (final (order, name) in names.indexed)
+            WorkItemStatus(id: '$spaceId-$name', name: name, order: order),
+        ],
+        null => [WorkItemStatus(id: '$spaceId-todo', name: 'To Do', order: 0)],
+      },
       swimlanes: [
         SwimlaneItems(
           lane: workItem('$spaceId-lane', spaceId: spaceId),
@@ -472,6 +482,86 @@ void main() {
     expect(viewModel.boardSections.map((s) => s.space), [_home, _village]);
     expect(viewModel.searchQuery, 'paint');
     expect(viewModel.breadcrumbs.single.title, 'Home only');
+  });
+
+  group('spacesShareColumns', () {
+    const columns = ['To do', 'Doing', 'Done'];
+
+    test('holds for Spaces whose columns are named alike', () async {
+      repository.statusNames = {'home': columns, 'village': columns};
+
+      final viewModel = await loaded();
+
+      expect(viewModel.spacesShareColumns, isTrue);
+    });
+
+    test('fails once one Space has a column more', () async {
+      repository.statusNames = {
+        'home': columns,
+        'village': ['To do', 'Doing', 'Blocked', 'Done'],
+      };
+
+      final viewModel = await loaded();
+
+      expect(viewModel.spacesShareColumns, isFalse);
+    });
+
+    test('fails for the same columns in another order', () async {
+      repository.statusNames = {
+        'home': columns,
+        'village': ['Doing', 'To do', 'Done'],
+      };
+
+      final viewModel = await loaded();
+
+      expect(viewModel.spacesShareColumns, isFalse);
+    });
+
+    test('always holds for one Space', () async {
+      repository.statusNames = {
+        'home': columns,
+        'village': ['Blocked'],
+      };
+
+      final viewModel = await loaded(defaultView: _homeOnly);
+
+      expect(viewModel.spacesShareColumns, isTrue);
+    });
+  });
+
+  group('hidden columns while Spaces have different columns', () {
+    setUp(
+      () => repository.statusNames = {
+        'home': ['To do', 'Done'],
+        'village': ['To do', 'Blocked', 'Done'],
+      },
+    );
+
+    test('are shown, and come back once one Space is shown again', () async {
+      final viewModel = await loaded(defaultView: _homeOnly);
+      viewModel.toggleStatusVisibility('home-Done');
+
+      await viewModel.setSpaces({'home', 'village'});
+
+      expect(viewModel.hiddenStatusIds, isEmpty);
+      expect(viewModel.boardSections.first.statuses.map((s) => s.name), [
+        'To do',
+        'Done',
+      ]);
+
+      await viewModel.setSpaces({'home'});
+
+      expect(viewModel.hiddenStatusIds, {'home-Done'});
+    });
+
+    test("can't be hidden", () async {
+      final viewModel = await loaded();
+
+      viewModel.toggleStatusVisibility('village-Blocked');
+      await viewModel.setSpaces({'village'});
+
+      expect(viewModel.hiddenStatusIds, isEmpty);
+    });
   });
 
   group('saving', () {

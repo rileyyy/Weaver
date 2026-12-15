@@ -78,6 +78,7 @@ class FiltersDialog extends StatelessWidget {
       hiddenStatusIds: viewModel.hiddenStatusIds,
       onToggle: viewModel.toggleStatusVisibility,
       spaceNameOf: viewModel.spansSpaces ? viewModel.spaceNameOfStatus : null,
+      enabled: viewModel.spacesShareColumns,
     ),
     DoneFilterBar(
       showDone: viewModel.showDone,

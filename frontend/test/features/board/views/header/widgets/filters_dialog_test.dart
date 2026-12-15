@@ -22,12 +22,16 @@ const _spaces = [
 const _columns = ['To do', 'Doing', 'Waiting', 'Done'];
 
 /// Enough Spaces, columns and tags that the Spaces and Show columns
-/// sections wrap onto several rows.
-Future<BoardViewModel> _crowdedBoard() async {
+/// sections wrap onto several rows. [extraColumn] is added to the last
+/// Space's columns.
+Future<BoardViewModel> _crowdedBoard({String? extraColumn}) async {
   final viewModel = BoardViewModel(
     FakeBoardRepository(
       spaces: _spaces,
-      statusNamesBySpace: {for (final space in _spaces) space.id: _columns},
+      statusNamesBySpace: {
+        for (final space in _spaces) space.id: _columns,
+        if (extraColumn != null) _spaces.last.id: [..._columns, extraColumn],
+      },
       tags: const ['garden', 'errands', 'outside'],
     ),
     WorkItemStore(),
@@ -37,11 +41,15 @@ Future<BoardViewModel> _crowdedBoard() async {
   return viewModel;
 }
 
-Future<BoardViewModel> _openDialog(WidgetTester tester, Size size) async {
+Future<BoardViewModel> _openDialog(
+  WidgetTester tester,
+  Size size, {
+  String? extraColumn,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final viewModel = await _crowdedBoard();
+  final viewModel = await _crowdedBoard(extraColumn: extraColumn);
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(
@@ -162,5 +170,33 @@ void main() {
     await tester.tap(find.text(CardSortOption.title.label).last);
     await tester.pumpAndSettle();
     expect(viewModel.sortOption, CardSortOption.title);
+  });
+
+  group('Show columns', () {
+    Iterable<FilterChip> columnChips(WidgetTester tester) =>
+        tester.widgetList<FilterChip>(
+          find.descendant(
+            of: find.widgetWithText(FilterSection, 'Show columns'),
+            matching: find.byType(FilterChip),
+          ),
+        );
+
+    testWidgets('can be used while the Spaces shown share columns', (
+      tester,
+    ) async {
+      await _openDialog(tester, _desktop);
+
+      expect(columnChips(tester).map((c) => c.isEnabled), everyElement(true));
+      expect(find.text('Spaces shown have different columns'), findsNothing);
+    });
+
+    testWidgets('is greyed out, saying why, once one Space adds a column', (
+      tester,
+    ) async {
+      await _openDialog(tester, _desktop, extraColumn: 'Blocked');
+
+      expect(columnChips(tester).map((c) => c.isEnabled), everyElement(false));
+      expect(find.text('Spaces shown have different columns'), findsOneWidget);
+    });
   });
 }

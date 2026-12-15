@@ -10,6 +10,7 @@ class StatusFilterBar extends StatelessWidget {
     required this.hiddenStatusIds,
     required this.onToggle,
     this.spaceNameOf,
+    this.enabled = true,
   });
 
   final List<WorkItemStatus> statuses;
@@ -20,10 +21,15 @@ class StatusFilterBar extends StatelessWidget {
   /// while several Spaces are shown; null while one is.
   final String? Function(String statusId)? spaceNameOf;
 
+  /// False while the shown Spaces have different columns, when hiding one
+  /// Space's column would leave the sections unlike.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     return FilterSection(
       title: 'Show columns',
+      note: enabled ? null : 'Spaces shown have different columns',
       child: Wrap(
         spacing: 8,
         children: [
@@ -35,7 +41,7 @@ class StatusFilterBar extends StatelessWidget {
                 null => status.name,
               }),
               selected: !hiddenStatusIds.contains(status.id),
-              onSelected: (_) => onToggle(status.id),
+              onSelected: enabled ? (_) => onToggle(status.id) : null,
             ),
         ],
       ),
