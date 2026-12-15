@@ -4,7 +4,7 @@
 the first status column, running the full height of the board, in the
 same style as the lines between status columns.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Vertical line between the title column and the status columns
-- [ ] Lines up with the header row and every lane row
+- [x] Vertical line between the title column and the status columns
+- [x] Lines up with the header row and every lane row

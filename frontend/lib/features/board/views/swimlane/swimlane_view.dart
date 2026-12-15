@@ -64,7 +64,8 @@ class SwimlaneView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final availableForColumns = width - laneLabelWidth;
+    final labelWidth = laneLabelWidthFor(width);
+    final availableForColumns = width - labelWidth;
     final useFlexColumns =
         statuses.isNotEmpty &&
         availableForColumns >= statuses.length * minColumnWidth;
@@ -106,7 +107,11 @@ class SwimlaneView extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: IconButton(
               iconSize: 20,
-              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: headerRowHeight,
+                height: headerRowHeight,
+              ),
               color: onGridBackground,
               icon: Icon(
                 allSwimlanesCollapsed ? Icons.unfold_more : Icons.unfold_less,
@@ -149,7 +154,7 @@ class SwimlaneView extends StatelessWidget {
               flex: useFlexColumns,
               showRightBorder: status != statuses.last,
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(status.name, style: headerTextStyle),
@@ -213,7 +218,16 @@ class SwimlaneView extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: laneLabelWidth, child: labelColumn),
+        // The line separating lane titles from the status columns. Drawn
+        // over the label column's edge rather than beside it, so it takes
+        // no width from either side.
+        DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: const BoxDecoration(
+            border: Border(right: BorderSide(color: gridLineColor)),
+          ),
+          child: SizedBox(width: labelWidth, child: labelColumn),
+        ),
         Expanded(child: columnsArea),
       ],
     );
@@ -281,7 +295,7 @@ class SwimlaneView extends StatelessWidget {
       text: TextSpan(text: lane.title, style: labelStyle),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: laneLabelWidth - swimlaneLabelChrome);
+    )..layout(maxWidth: laneLabelWidthFor(width) - swimlaneLabelChrome);
     final textHeight = textPainter.height;
     textPainter.dispose();
 
