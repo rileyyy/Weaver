@@ -7,6 +7,7 @@ import 'package:weaver/features/board/views/swimlane/widgets/grid_row_box.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/status_column.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/swimlane_label.dart';
 import 'package:weaver/features/board/widgets/assignee_avatar.dart';
+import 'package:weaver/features/board/widgets/board_card.dart';
 import 'package:weaver/shared/models/work_item_status.dart';
 
 /// The swimlane board itself: a pinned lane-label column on the left plus
@@ -39,6 +40,7 @@ class SwimlaneView extends StatelessWidget {
     required this.collapsedSwimlaneIds,
     required this.onToggleSwimlaneCollapsed,
     required this.onToggleAllSwimlanesCollapsed,
+    this.compactCards = false,
   });
 
   final double width;
@@ -62,6 +64,12 @@ class SwimlaneView extends StatelessWidget {
   final void Function(String parentId) onToggleSwimlaneCollapsed;
   final VoidCallback onToggleAllSwimlanesCollapsed;
 
+  /// A phone's layout: one compact card per row in each cell, since two
+  /// side by side leave each too narrow to read.
+  final bool compactCards;
+
+  int get _cardsPerRow => compactCards ? 1 : 2;
+
   @override
   Widget build(BuildContext context) {
     final labelWidth = laneLabelWidthFor(width);
@@ -73,14 +81,11 @@ class SwimlaneView extends StatelessWidget {
         ? availableForColumns / statuses.length
         : minColumnWidth;
     final cardWidth =
-        (columnOuterWidth - statusColumnChrome - cardGridSpacing) / 2;
-    // Half of cardWidth (cards are short and squat so each shows more),
-    // but never less than the card's content needs: cards have an exact
-    // height so these lane heights always match what renders.
-    final minCardHeight = _minCardHeight(context);
-    final cardHeight = cardWidth * 0.5 > minCardHeight
-        ? cardWidth * 0.5
-        : minCardHeight;
+        (columnOuterWidth -
+            statusColumnChrome -
+            (_cardsPerRow - 1) * cardGridSpacing) /
+        _cardsPerRow;
+    final cardHeight = _cardHeight(context, cardWidth);
 
     final baseHeaderStyle = Theme.of(context).textTheme.titleMedium;
     final headerTextStyle = baseHeaderStyle?.copyWith(
@@ -187,6 +192,7 @@ class SwimlaneView extends StatelessWidget {
                       cardWidth: cardWidth,
                       cardHeight: cardHeight,
                       isCollapsed: collapsedSwimlaneIds.contains(lane.parentId),
+                      compactCards: compactCards,
                       onCardDropped: onCardDropped,
                       onCardCreated: onCardCreated,
                       onCardDetailsOpened: onCardDetailsOpened,
@@ -266,7 +272,7 @@ class SwimlaneView extends StatelessWidget {
       if (count > maxCount) maxCount = count;
     }
 
-    final rows = ((maxCount + 1) / 2).ceil();
+    final rows = ((maxCount + 1) / _cardsPerRow).ceil();
     final cardBasedHeight =
         rows * cardHeight + (rows - 1) * cardGridSpacing + statusColumnChrome;
     final labelHeight = _swimlaneLabelMinHeight(
@@ -313,33 +319,14 @@ class SwimlaneView extends StatelessWidget {
     return height;
   }
 
-  /// What a card's content needs: its padding, two
-  /// title lines, one schedule line, a gap and the avatar row (see
-  /// `BoardCard`). Measured with the current text scale rather than guessed.
-  double _minCardHeight(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final baseTitle = textTheme.bodyMedium;
-    final titleStyle = baseTitle?.copyWith(
-      fontSize: (baseTitle.fontSize ?? 14) + 2,
-    );
-    double lineHeight(TextStyle? style) {
-      final painter = TextPainter(
-        text: TextSpan(text: 'Ag', style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      final height = painter.height;
-      painter.dispose();
-      return height;
-    }
-
-    const cardPadding = 16;
-    const gapBeforeAvatarRow = 4;
-    return cardPadding +
-        2 * lineHeight(titleStyle) +
-        lineHeight(textTheme.bodySmall) +
-        gapBeforeAvatarRow +
-        AssigneeAvatar.cardSize;
+  /// A full card is half as tall as it is wide (short and squat, so each
+  /// shows more), but never less than its content needs. A compact card is
+  /// exactly what its content needs. Cards have an exact height so lane
+  /// heights always match what renders.
+  double _cardHeight(BuildContext context, double cardWidth) {
+    final minHeight = BoardCard.minHeight(context, compact: compactCards);
+    if (compactCards) return minHeight;
+    return cardWidth * 0.5 > minHeight ? cardWidth * 0.5 : minHeight;
   }
 
   Widget _columnWrapper({
