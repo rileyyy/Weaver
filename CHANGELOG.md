@@ -33,6 +33,25 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-15 — Mobile header and swim-lane polish
+
+`feature/mobile-header-and-lane-polish` (tickets 01–05 of
+[the mobile header and lane feedback](.scratch/mobile-header-and-lane-polish/spec.md)).
+Stacked on `feature/board-usability-feedback`, which merges first.
+
+- **The board and login stay clear of a phone's status bar** and home
+  indicator. The header's color still runs behind the status bar.
+- **The header collapses to one row**: the scope's title (with an up arrow
+  and the drill-down menu), search, Filters, a tab menu and expand. It
+  starts collapsed on a phone. Expanded on a phone, it drops the app name
+  and puts the View menu beside the actions; search is an icon until
+  tapped, and stays open while a search is in effect.
+- **"Show items active" moved into the Filters dialog.** The Filters
+  button shows a dot while a date range is set.
+- **The swim-lane grid is tighter**: a shorter status header row, lane
+  titles 120px wide on a phone instead of 160px, and a grid line between
+  the lane titles and the status columns.
+
 ## 2026-11-18 — Board fixes from first use
 
 `feature/board-usability-feedback` (tickets 01–03 of
