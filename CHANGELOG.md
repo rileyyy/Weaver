@@ -33,6 +33,41 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-15 — App feedback, continued
+
+Tickets 01–07 of
+[the continued app feedback](.scratch/app-feedback-continued/spec.md),
+one branch each (#46–#51).
+
+- **One breadcrumb trail.** The View menu is an icon leading the trail
+  instead of a second drop-down above it, so the View's name shows once. A
+  "›" after the last crumb opens what's one level down, under a heading:
+  the Spaces at a View's top, otherwise the lanes. Drilling from a View's
+  top lands on a Space instead of jumping two levels to a lane.
+- **A Space collapses from its heading** on a swim-lane board showing
+  several Spaces, hiding its columns and lanes.
+- **The Filters dialog** puts each section's title on its own row above its
+  options, spaces sections evenly on the web as on a phone, and scrolls on
+  a phone so Done items and Sort by can be reached. "Show columns" is
+  greyed out, with a note, while the shown Spaces have different columns.
+- **Add work item works with the keyboard open**: the dialog scrolls above
+  the keyboard and the Swimlane picker's menu stays on screen.
+- **The app opens where you left off** on this device: the last View and
+  tab. The first open is the default View in Swim Lanes, on a phone too.
+- **Colour schemes**: six schemes and System / Light / Dark, from the
+  Appearance button, remembered on the device.
+
+## 2026-12-15 — Phone swim-lane cards
+
+`feature/phone-swimlane-cards` (tickets 01–03 of
+[the phone card feedback](.scratch/phone-swimlane-cards/spec.md)).
+
+- **One card per row on a phone**, portrait or landscape (a screen whose
+  shorter side is under 600px), with drops landing above or below a card.
+- **A short, wide phone card**: the trophy and number on one row, then two
+  lines of title. Assignee, tags and dates stay in the details.
+- **The trophy is centred** on the number beside it on every card.
+
 ## 2026-12-15 — Mobile header and swim-lane polish
 
 `feature/mobile-header-and-lane-polish` (tickets 01–05 of
