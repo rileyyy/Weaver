@@ -189,6 +189,33 @@ void main() {
       expect(viewModel.searchQuery, 'fence');
     });
 
+    test('opens the preferred View when it still exists', () async {
+      views = FakeViewRepository(
+        defaultView: _overview,
+        views: [_overview, _homeOnly, _villageOnly],
+      );
+      final viewModel = BoardViewModel(repository, WorkItemStore(), views);
+
+      await viewModel.load(preferredViewId: 'village-only');
+
+      expect(viewModel.currentView?.id, 'village-only');
+      expect(viewModel.defaultViewId, overviewId);
+      expect(repository.boardLoads, ['village/null']);
+    });
+
+    test('opens the default View when the preferred one is gone', () async {
+      views = FakeViewRepository(
+        defaultView: _homeOnly,
+        views: [_overview, _homeOnly],
+      );
+      final viewModel = BoardViewModel(repository, WorkItemStore(), views);
+
+      await viewModel.load(preferredViewId: 'deleted');
+
+      expect(viewModel.currentView?.id, 'home-only');
+      expect(viewModel.defaultViewId, 'home-only');
+    });
+
     test('a View of one Space starts at that Space', () async {
       final viewModel = await loaded(defaultView: _homeOnly);
 
