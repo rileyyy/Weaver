@@ -79,6 +79,19 @@ class _BoardViewState extends State<BoardView>
   /// single-line label — purely view state, not persisted.
   final Set<String> _collapsedSwimlaneIds = {};
 
+  /// Spaces whose status header and lanes are hidden under their heading.
+  /// Kept apart from [_collapsedSwimlaneIds] so expanding a Space brings its
+  /// lanes back as they were. View state only, not persisted.
+  final Set<String> _collapsedSpaceIds = {};
+
+  void _toggleSpaceCollapsed(String spaceId) {
+    setState(() {
+      if (!_collapsedSpaceIds.remove(spaceId)) {
+        _collapsedSpaceIds.add(spaceId);
+      }
+    });
+  }
+
   void _toggleSwimlaneCollapsed(String parentId) {
     setState(() {
       if (!_collapsedSwimlaneIds.remove(parentId)) {
@@ -628,20 +641,41 @@ class _BoardViewState extends State<BoardView>
           builder: (context, constraints) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final section in sections) ...[
-                if (sections.length > 1)
-                  SpaceSectionHeader(
-                    space: section.space,
-                    onTap: () =>
-                        unawaited(_viewModel.focusSpace(section.space)),
-                  ),
-                _buildSection(context, section, constraints.maxWidth),
-              ],
+              for (final section in sections)
+                ..._buildSpace(
+                  context,
+                  section,
+                  constraints.maxWidth,
+                  showHeading: sections.length > 1,
+                ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// One Space's heading, when several show, over its section unless the
+  /// Space is collapsed. A lone Space has no heading to expand it from, so it
+  /// always shows its section.
+  List<Widget> _buildSpace(
+    BuildContext context,
+    BoardSection section,
+    double width, {
+    required bool showHeading,
+  }) {
+    final space = section.space;
+    if (!showHeading) return [_buildSection(context, section, width)];
+    final collapsed = _collapsedSpaceIds.contains(space.id);
+    return [
+      SpaceSectionHeader(
+        space: space,
+        onTap: () => unawaited(_viewModel.focusSpace(space)),
+        collapsed: collapsed,
+        onToggleCollapsed: () => _toggleSpaceCollapsed(space.id),
+      ),
+      if (!collapsed) _buildSection(context, section, width),
+    ];
   }
 
   /// One Space's lanes under its own status columns.

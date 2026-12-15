@@ -6,8 +6,8 @@ status header row and lanes are hidden and only the heading shows.
 Tapping again expands it. Tapping the heading's name still shows only that
 Space. View state only, not saved.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Chevron before the Space's name; collapse hides its columns and lanes
-- [ ] Name still focuses the Space
-- [ ] Widget tests
+- [x] Chevron before the Space's name; collapse hides its columns and lanes
+- [x] Name still focuses the Space
+- [x] Widget tests
