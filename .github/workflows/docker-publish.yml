@@ -4,8 +4,12 @@ on:
   push:
     branches: [master]
     tags: ["v*"]
+  # Every PR, whatever its base, so a PR stacked on another branch is tested
+  # too. `edited` covers a PR whose base changes, e.g. GitHub retargeting a
+  # stacked PR to master when the PR below it merges: that fires no other
+  # event, so the PR would otherwise sit with no checks against master.
   pull_request:
-    branches: [master]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -19,6 +23,9 @@ env:
 
 jobs:
   test-backend:
+    # `edited` also fires for title and description changes, which don't
+    # need a run; only a base change does.
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +41,9 @@ jobs:
           path: coverage/**/coverage.cobertura.xml
 
   test-frontend:
+    # `edited` also fires for title and description changes, which don't
+    # need a run; only a base change does.
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

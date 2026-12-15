@@ -1870,8 +1870,10 @@ from tsdproxy ([ADR-0008](adr/0008-images-first-deployment.md)).
 
 ## CI
 
-`.github/workflows/docker-publish.yml` runs on every push and PR to
-`master` and on `v*` tags:
+`.github/workflows/docker-publish.yml` runs on every push to `master`, on
+`v*` tags, and on every PR whatever its base, so stacked PRs are tested
+too. It also reruns when a PR's base changes, as when GitHub retargets a
+stacked PR to `master` after the PR below it merges:
 
 - **`test-backend`:** `dotnet test backend/Weaver.sln` with coverage,
   uploaded as the `backend-coverage` artifact.
