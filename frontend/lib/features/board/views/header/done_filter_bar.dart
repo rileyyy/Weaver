@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/filter_section.dart';
 import 'package:weaver/shared/formatting/day_count.dart';
 
 /// The Filters dialog's switch for Done items the board hides once they
@@ -20,26 +21,24 @@ class DoneFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final small = Theme.of(context).textTheme.bodySmall;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            Text('Done items', style: small),
-            FilterChip(
-              label: const Text('Show done'),
-              selected: showDone,
-              onSelected: onChanged,
+    return FilterSection(
+      title: 'Done items',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilterChip(
+            label: const Text('Show done'),
+            selected: showDone,
+            onSelected: onChanged,
+          ),
+          if (!showDone && hidingDays != null)
+            Text(
+              _hiddenExplanation(hidingDays!),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-          ],
-        ),
-        if (!showDone && hidingDays != null)
-          Text(_hiddenExplanation(hidingDays!), style: small),
-      ],
+        ],
+      ),
     );
   }
 

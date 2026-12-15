@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/filter_section.dart';
 
 import 'package:weaver/shared/models/tag_match.dart';
 
@@ -20,25 +21,24 @@ class TagFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (availableTags.isEmpty) return const SizedBox.shrink();
-
     // Any and All only differ once more than one tag is selected.
     final showMatchControl = availableTags.where(isSelected).length >= 2;
 
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        Text('Filter by tag', style: Theme.of(context).textTheme.bodySmall),
-        if (showMatchControl) _buildMatchSelector(),
-        for (final tag in availableTags)
-          FilterChip(
-            label: Text(tag),
-            selected: isSelected(tag),
-            onSelected: (_) => onToggle(tag),
-          ),
-      ],
+    return FilterSection(
+      title: 'Filter by tag',
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          if (showMatchControl) _buildMatchSelector(),
+          for (final tag in availableTags)
+            FilterChip(
+              label: Text(tag),
+              selected: isSelected(tag),
+              onSelected: (_) => onToggle(tag),
+            ),
+        ],
+      ),
     );
   }
 

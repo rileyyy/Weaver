@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/filter_section.dart';
 import 'package:weaver/features/board/widgets/status_dot.dart';
 import 'package:weaver/shared/models/work_item_status.dart';
 
@@ -21,22 +22,23 @@ class StatusFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        Text('Show columns', style: Theme.of(context).textTheme.bodySmall),
-        for (final status in statuses)
-          FilterChip(
-            avatar: StatusDot(color: status.color),
-            label: Text(switch (spaceNameOf?.call(status.id)) {
-              final space? => '${status.name} ($space)',
-              null => status.name,
-            }),
-            selected: !hiddenStatusIds.contains(status.id),
-            onSelected: (_) => onToggle(status.id),
-          ),
-      ],
+    return FilterSection(
+      title: 'Show columns',
+      child: Wrap(
+        spacing: 8,
+        children: [
+          for (final status in statuses)
+            FilterChip(
+              avatar: StatusDot(color: status.color),
+              label: Text(switch (spaceNameOf?.call(status.id)) {
+                final space? => '${status.name} ($space)',
+                null => status.name,
+              }),
+              selected: !hiddenStatusIds.contains(status.id),
+              onSelected: (_) => onToggle(status.id),
+            ),
+        ],
+      ),
     );
   }
 }
