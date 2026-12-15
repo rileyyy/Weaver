@@ -5,9 +5,19 @@ any dependency-conflict badge) on the first row, then up to two lines of
 title. No assignee avatar, tags or date line. Its height is exactly what
 that content needs.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Phone card: id row, two-line title, nothing else
-- [ ] Lane-height maths uses the compact card's height
-- [ ] Widget tests
+- [x] Phone card: id row, two-line title, nothing else
+- [x] Lane-height maths uses the compact card's height
+- [x] Widget tests
 - [ ] Checked on a real phone
+  - Not checked on a device yet.
+
+## Comments
+
+**2026-12-15, on implementation:**
+
+- The date line goes too: every card in a lane is the same height, so a
+  date row on some cards would make all of them taller.
+- `BoardCard.minHeight` now owns both cards' height maths, which used to
+  live in `SwimlaneView` beside a comment saying it mirrored the card.

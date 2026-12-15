@@ -635,7 +635,7 @@ class _BoardViewState extends State<BoardView>
                     onTap: () =>
                         unawaited(_viewModel.focusSpace(section.space)),
                   ),
-                _buildSection(section, constraints.maxWidth),
+                _buildSection(context, section, constraints.maxWidth),
               ],
             ],
           ),
@@ -645,7 +645,11 @@ class _BoardViewState extends State<BoardView>
   }
 
   /// One Space's lanes under its own status columns.
-  Widget _buildSection(BoardSection section, double width) => SwimlaneView(
+  Widget _buildSection(
+    BuildContext context,
+    BoardSection section,
+    double width,
+  ) => SwimlaneView(
     width: width,
     statuses: section.statuses,
     swimlaneListenables: section.lanes,
@@ -667,5 +671,6 @@ class _BoardViewState extends State<BoardView>
     collapsedSwimlaneIds: _collapsedSwimlaneIds,
     onToggleSwimlaneCollapsed: _toggleSwimlaneCollapsed,
     onToggleAllSwimlanesCollapsed: _toggleAllSwimlanesCollapsed,
+    compactCards: isPhoneScreen(MediaQuery.sizeOf(context)),
   );
 }

@@ -42,6 +42,7 @@ class StatusColumn extends StatelessWidget {
     required this.cardComparator,
     required this.assigneeInitialFor,
     required this.typeColorFor,
+    this.compactCards = false,
   });
 
   final Swimlane swimlane;
@@ -66,6 +67,9 @@ class StatusColumn extends StatelessWidget {
   final Comparator<WorkItemCard>? cardComparator;
   final String? Function(String? userId) assigneeInitialFor;
   final Color? Function(String? typeId) typeColorFor;
+
+  /// One compact card per row; see [SwimlaneView.compactCards].
+  final bool compactCards;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +180,7 @@ class StatusColumn extends StatelessWidget {
         onOpenDetails: () => onCardDetailsOpened(card),
         onAssignTapped: () => onAssignRequested(card.id, card.assignedToUserId),
         onAddTagTapped: () => onAddTagsRequested(card.id, card.tags),
+        compact: compactCards,
       ),
     ),
   );
@@ -199,6 +204,7 @@ class StatusColumn extends StatelessWidget {
     }
 
     return CardDropZones(
+      direction: compactCards ? Axis.vertical : Axis.horizontal,
       accepts: _isInThisLane,
       showsIndicatorAfter: showsIndicatorAfter,
       movesCard: (dragged, side) =>

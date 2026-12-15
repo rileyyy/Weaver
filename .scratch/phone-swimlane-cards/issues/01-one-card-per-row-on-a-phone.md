@@ -5,9 +5,9 @@ status cell lays its cards out one per row at the cell's full width. Lane
 heights, the free slot for the "+" and drag-and-drop follow: a drop lands
 above or below a card, with the indicator in the gap above or below it.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One card per row on a phone in portrait and landscape; two per row otherwise
-- [ ] Lane height fits the busiest cell plus the free slot
-- [ ] Drop zones and the indicator are above/below with one card per row
-- [ ] Widget tests
+- [x] One card per row on a phone in portrait and landscape; two per row otherwise
+- [x] Lane height fits the busiest cell plus the free slot
+- [x] Drop zones and the indicator are above/below with one card per row
+- [x] Widget tests
