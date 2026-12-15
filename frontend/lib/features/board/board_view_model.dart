@@ -79,6 +79,7 @@ class BoardViewModel extends ViewModel {
   List<Space> _spaces = const [];
   bool _spacesLoaded = false;
   SavedView? _view;
+  String? _defaultViewId;
 
   // The Spaces the board shows now, in name order: the open View's, or the
   // one Space the breadcrumb is in.
@@ -262,6 +263,9 @@ class BoardViewModel extends ViewModel {
 
   /// The open View. Null until [load] has opened one.
   SavedView? get currentView => _view;
+
+  /// The signed-in user's default View, as [load] read it. Null until then.
+  String? get defaultViewId => _defaultViewId;
 
   /// The Spaces the board, Hierarchy and Roadmap show now.
   List<Space> get shownSpaces => _shownSpaces;
@@ -620,13 +624,15 @@ class BoardViewModel extends ViewModel {
   /// [assigneeInitialFor].
   String? usernameFor(String? userId) => _users.usernameFor(userId);
 
-  /// Loads the Spaces and opens the signed-in user's default View (Overview
-  /// until they pick another) at its root.
-  Future<void> load() => _changeScope(
+  /// Loads the Spaces and opens [preferredViewId] at its root, or the
+  /// signed-in user's default View (Overview until they pick another) when
+  /// that's null or no longer exists.
+  Future<void> load({String? preferredViewId}) => _changeScope(
     () async {
       final asOf = _items.revision;
       final spaces = await _repository.loadSpaces();
-      final view = await _views.loadDefault();
+      final defaultView = await _views.loadDefault();
+      final view = await _preferredOr(preferredViewId, defaultView);
       final filters = _filters.withView(view.definition);
       final shown = _spacesOf(spaces, filters.spaceIds);
       final boards = await _loadBoards(shown, null);
@@ -643,6 +649,7 @@ class BoardViewModel extends ViewModel {
         _spaces = spaces;
         _spacesLoaded = true;
         _view = view;
+        _defaultViewId = defaultView.id;
         _filters = filters;
         _applyScope(shown, boards, asOf);
         _breadcrumbs = shown.isEmpty ? const [] : [_rootCrumb(view, shown)];
@@ -652,6 +659,19 @@ class BoardViewModel extends ViewModel {
     errorMessage:
         'Could not load the board. Check your connection and try again.',
   );
+
+  /// Only lists the Views when one other than the default is wanted.
+  Future<SavedView> _preferredOr(
+    String? preferredViewId,
+    SavedView defaultView,
+  ) async {
+    if (preferredViewId == null || preferredViewId == defaultView.id) {
+      return defaultView;
+    }
+    final views = await _views.list();
+    return views.where((view) => view.id == preferredViewId).firstOrNull ??
+        defaultView;
+  }
 
   Future<List<BoardData>> _loadBoards(List<Space> spaces, String? scopeId) =>
       Future.wait([

@@ -85,6 +85,10 @@ import 'package:weaver/features/board/data/backlog_repository_module.dart'
     as _i61;
 import 'package:weaver/features/board/data/board_repository.dart' as _i522;
 import 'package:weaver/features/board/data/calendar_repository.dart' as _i35;
+import 'package:weaver/features/board/data/flutter_secure_last_shown_store.dart'
+    as _i516;
+import 'package:weaver/features/board/data/last_shown_store.dart' as _i18;
+import 'package:weaver/features/board/data/last_shown_tracker.dart' as _i1051;
 import 'package:weaver/features/board/data/trash_repository.dart' as _i1009;
 import 'package:weaver/features/board/data/view_repository.dart' as _i522;
 import 'package:weaver/features/board/repeating_items_view_model.dart' as _i87;
@@ -161,6 +165,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i936.ServerOriginStore>(
       () => _i781.FlutterSecureServerOriginStore(),
+    );
+    gh.lazySingleton<_i18.LastShownStore>(
+      () => _i516.FlutterSecureLastShownStore(),
     );
     gh.lazySingleton<_i519.Client>(
       () => networkModule.rawHttpClient,
@@ -314,6 +321,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i930.TypeRepository>(),
         gh<_i562.UserDirectoryRepository>(),
         gh<_i600.SpaceRepository>(),
+      ),
+    );
+    gh.factory<_i1051.LastShownTracker>(
+      () => _i1051.LastShownTracker(
+        gh<_i18.LastShownStore>(),
+        gh<_i875.CurrentUser>(),
       ),
     );
     gh.lazySingleton<_i6.AgentAdminRepository>(
