@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/theme/app_theme.dart';
+import 'package:weaver/core/theme/appearance_dialog.dart';
+import 'package:weaver/core/theme/appearance_view_model.dart';
 import 'package:weaver/features/board/agenda_view_model.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/data/last_shown_tracker.dart';
@@ -488,6 +490,12 @@ class _BoardViewState extends State<BoardView>
                       null => null,
                     },
                     tabController: _tabController,
+                    onOpenAppearance: () => unawaited(
+                      showAppearanceDialog(
+                        context,
+                        getIt<AppearanceViewModel>(),
+                      ),
+                    ),
                   ),
                   Expanded(
                     // The header already keeps clear of the top inset.

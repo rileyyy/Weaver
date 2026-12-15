@@ -8,6 +8,7 @@ class HeaderActionButtons extends StatelessWidget {
     required this.onOpenFilters,
     this.onLogout,
     this.onOpenAdmin,
+    this.onOpenAppearance,
   });
 
   /// Marks the Filters button while a filter that lives only in its dialog
@@ -20,6 +21,9 @@ class HeaderActionButtons extends StatelessWidget {
 
   /// Null leaves out the Admin button, for users who aren't admins.
   final VoidCallback? onOpenAdmin;
+
+  /// Null leaves out the Appearance button, e.g. in the collapsed header.
+  final VoidCallback? onOpenAppearance;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +39,12 @@ class HeaderActionButtons extends StatelessWidget {
           tooltip: filtersActive ? 'Filters (a date range is set)' : 'Filters',
           onPressed: onOpenFilters,
         ),
+        if (onOpenAppearance case final openAppearance?)
+          IconButton(
+            icon: const Icon(Icons.palette_outlined),
+            tooltip: 'Appearance',
+            onPressed: openAppearance,
+          ),
         if (onOpenAdmin case final openAdmin?)
           IconButton(
             icon: const Icon(Icons.settings),
