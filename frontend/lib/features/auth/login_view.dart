@@ -46,86 +46,88 @@ class _LoginViewState extends State<LoginView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        // Scrolls so the on-screen keyboard can't push the form off a phone.
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: ListenableBuilder(
-                listenable: widget.viewModel,
-                builder: (context, _) {
-                  final viewModel = widget.viewModel;
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Weaver',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      if (viewModel.canChangeServer) ...[
-                        TextField(
-                          controller: _serverController,
-                          decoration: const InputDecoration(
-                            labelText: 'Server',
-                            hintText: 'https://weaver.example.ts.net',
-                          ),
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          autofillHints: const [AutofillHints.url],
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextField(
-                        controller: _usernameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Username',
-                        ),
-                        autofillHints: const [AutofillHints.username],
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _passwordController,
-                        decoration: const InputDecoration(
-                          labelText: 'Password',
-                        ),
-                        obscureText: true,
-                        autofillHints: const [AutofillHints.password],
-                        onSubmitted: (_) => unawaited(_submit()),
-                      ),
-                      const SizedBox(height: 16),
-                      if (viewModel.errorMessage != null) ...[
+      body: SafeArea(
+        child: Center(
+          // Scrolls so the on-screen keyboard can't push the form off a phone.
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ListenableBuilder(
+                  listenable: widget.viewModel,
+                  builder: (context, _) {
+                    final viewModel = widget.viewModel;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Text(
-                          viewModel.errorMessage!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                          'Weaver',
+                          style: Theme.of(context).textTheme.headlineMedium,
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 12),
-                      ],
-                      FilledButton(
-                        onPressed: viewModel.isSubmitting
-                            ? null
-                            : () => unawaited(_submit()),
-                        child: Text(
-                          viewModel.isSubmitting ? 'Please wait…' : 'Sign in',
+                        const SizedBox(height: 24),
+                        if (viewModel.canChangeServer) ...[
+                          TextField(
+                            controller: _serverController,
+                            decoration: const InputDecoration(
+                              labelText: 'Server',
+                              hintText: 'https://weaver.example.ts.net',
+                            ),
+                            keyboardType: TextInputType.url,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            autofillHints: const [AutofillHints.url],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        TextField(
+                          controller: _usernameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Username',
+                          ),
+                          autofillHints: const [AutofillHints.username],
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Ask an admin for an account.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  );
-                },
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordController,
+                          decoration: const InputDecoration(
+                            labelText: 'Password',
+                          ),
+                          obscureText: true,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) => unawaited(_submit()),
+                        ),
+                        const SizedBox(height: 16),
+                        if (viewModel.errorMessage != null) ...[
+                          Text(
+                            viewModel.errorMessage!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        FilledButton(
+                          onPressed: viewModel.isSubmitting
+                              ? null
+                              : () => unawaited(_submit()),
+                          child: Text(
+                            viewModel.isSubmitting ? 'Please wait…' : 'Sign in',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Ask an admin for an account.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),

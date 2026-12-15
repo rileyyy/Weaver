@@ -93,44 +93,49 @@ class HeaderBar extends StatelessWidget {
           ),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          isNarrow
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(child: title),
-                    const SizedBox(height: 8),
-                    navigationStack,
-                    const SizedBox(height: 8),
-                    actionsRow,
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: navigationStack),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: title,
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: actionsRow,
+      // The header's color runs up behind the status bar; only its content
+      // keeps clear of it.
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            isNarrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(child: title),
+                      const SizedBox(height: 8),
+                      navigationStack,
+                      const SizedBox(height: 8),
+                      actionsRow,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: navigationStack),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: title,
                       ),
-                    ),
-                  ],
-                ),
-          const SizedBox(height: 4),
-          TabBar(
-            controller: tabController,
-            isScrollable: isNarrow,
-            tabAlignment: isNarrow ? TabAlignment.start : TabAlignment.fill,
-            tabs: [for (final tab in BoardTab.values) Tab(text: tab.label)],
-          ),
-        ],
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: actionsRow,
+                        ),
+                      ),
+                    ],
+                  ),
+            const SizedBox(height: 4),
+            TabBar(
+              controller: tabController,
+              isScrollable: isNarrow,
+              tabAlignment: isNarrow ? TabAlignment.start : TabAlignment.fill,
+              tabs: [for (final tab in BoardTab.values) Tab(text: tab.label)],
+            ),
+          ],
+        ),
       ),
     );
   }

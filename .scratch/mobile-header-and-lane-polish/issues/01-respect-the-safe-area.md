@@ -4,9 +4,10 @@
 notch and home indicator. The header's background still runs to the top
 edge so the status bar sits on the header's color, not a gap.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Header content starts below the status bar on a phone
-- [ ] Nothing on the board sits under a notch or home indicator in landscape
-- [ ] Widget test with a top padding in `MediaQuery`
+- [x] Header content starts below the status bar on a phone
+- [x] Nothing on the board sits under a notch or home indicator in landscape
+- [x] Widget test with a top padding in `MediaQuery`
 - [ ] Checked on a real phone
+  - Not checked on a device yet: needs a deploy.

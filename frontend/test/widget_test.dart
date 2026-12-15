@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:weaver/features/board/views/header/header_bar.dart';
 import 'package:weaver/app.dart';
 import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/network/server_origin_store.dart';
@@ -303,5 +304,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_shownTab(tester), BoardTab.swimLanes.index);
+  });
+
+  testWidgets("the header keeps clear of a phone's status bar", (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 120, bottom: 34);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    final header = tester.getRect(find.byType(HeaderBar));
+    expect(header.top, 0, reason: "the header's color runs behind the bar");
+    for (final control in [find.byTooltip('Views'), find.byType(TabBar)]) {
+      expect(tester.getRect(control).top, greaterThanOrEqualTo(120));
+    }
+    final body = tester.getRect(find.byType(TabBarView));
+    expect(body.bottom, lessThanOrEqualTo(844 - 34));
   });
 }

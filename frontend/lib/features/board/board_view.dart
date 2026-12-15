@@ -519,52 +519,56 @@ class _BoardViewState extends State<BoardView>
                     tabController: _tabController,
                   ),
                   Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        _buildBoardArea(context),
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => AgendaView(
-                            boardViewModel: _viewModel,
-                            viewModel: _agendaViewModel,
-                            onItemOpened: _openDetailsById,
+                    // The header already keeps clear of the top inset.
+                    child: SafeArea(
+                      top: false,
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          _buildBoardArea(context),
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => AgendaView(
+                              boardViewModel: _viewModel,
+                              viewModel: _agendaViewModel,
+                              onItemOpened: _openDetailsById,
+                            ),
                           ),
-                        ),
-                        // Drawn from every item, so any item edit can reorder
-                        // or refilter them. Only built while their tab shows.
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => RoadmapView(
-                            viewModel: _viewModel,
-                            onItemOpened: _openDetailsById,
-                            onAddTagsRequested: _openAddTagsDialog,
-                            onSpaceTapped: (space) =>
-                                unawaited(_viewModel.focusSpace(space)),
+                          // Drawn from every item, so any item edit can reorder
+                          // or refilter them. Only built while their tab shows.
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => RoadmapView(
+                              viewModel: _viewModel,
+                              onItemOpened: _openDetailsById,
+                              onAddTagsRequested: _openAddTagsDialog,
+                              onSpaceTapped: (space) =>
+                                  unawaited(_viewModel.focusSpace(space)),
+                            ),
                           ),
-                        ),
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => HierarchyView(
-                            viewModel: _viewModel,
-                            onItemOpened: _openDetailsById,
-                            onAssignRequested: _openAssignDialog,
-                            onAddTagsRequested: _openAddTagsDialog,
-                            onSpaceTapped: (space) =>
-                                unawaited(_viewModel.focusSpace(space)),
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => HierarchyView(
+                              viewModel: _viewModel,
+                              onItemOpened: _openDetailsById,
+                              onAssignRequested: _openAssignDialog,
+                              onAddTagsRequested: _openAddTagsDialog,
+                              onSpaceTapped: (space) =>
+                                  unawaited(_viewModel.focusSpace(space)),
+                            ),
                           ),
-                        ),
-                        RepeatingView(
-                          viewModel: _repeatingViewModel,
-                          onItemOpened: (id) =>
-                              unawaited(_openRepeatingItem(id)),
-                          onSchedulesChanged: _refreshAfterDetailEdits,
-                        ),
-                        TrashView(
-                          viewModel: _trashViewModel,
-                          onRestored: _refreshAfterDetailEdits,
-                        ),
-                      ],
+                          RepeatingView(
+                            viewModel: _repeatingViewModel,
+                            onItemOpened: (id) =>
+                                unawaited(_openRepeatingItem(id)),
+                            onSchedulesChanged: _refreshAfterDetailEdits,
+                          ),
+                          TrashView(
+                            viewModel: _trashViewModel,
+                            onRestored: _refreshAfterDetailEdits,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
