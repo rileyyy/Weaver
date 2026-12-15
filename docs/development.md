@@ -132,6 +132,7 @@ Under emulation the build is slow (several minutes):
 
 ```sh
 docker run --rm --platform linux/amd64 -v weaver-gradle-cache:/root/.gradle \
+  -v weaver-android-keystore:/root/.android \
   -v "$PWD/frontend:/app" -w /app \
   ghcr.io/cirruslabs/flutter:3.44.0 \
   sh -c 'flutter pub get && flutter build apk --release'
@@ -141,6 +142,13 @@ The `weaver-gradle-cache` volume keeps Gradle's downloads between runs,
 so a rebuild skips fetching Gradle, the Android Gradle plugin and their
 dependencies again. Delete it with `docker volume rm weaver-gradle-cache`
 to start clean.
+
+The `weaver-android-keystore` volume keeps the debug signing key. Without
+it the container makes a new key on every run, and a phone refuses to
+update the app over one signed with another key
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), so the app has to be uninstalled,
+losing its saved server and sign-in. The key stays out of git and off the
+host; deleting the volume brings that problem back for the next install.
 
 If the build stops after a few seconds with "Could not write cache
 value", Docker's disk is full: check `docker system df` and free space
@@ -160,7 +168,9 @@ disk for the image's NDK, CMake and Gradle downloads.
 The APK lands in `frontend/build/app/outputs/flutter-apk/app-release.apk`.
 It's signed with the debug key, which is fine for sideloading but not for
 a store. As with the dev container, this writes `.dart_tool/` and can
-touch `pubspec.lock` on the host. The app asks for the server address at
+touch `pubspec.lock` on the host. Flutter's migrator also adds
+`android.builtInKotlin` and `android.newDsl` flags to
+`android/gradle.properties`. Revert both rather than commit them. The app asks for the server address at
 sign-in, and it needs a certificate the phone trusts without a user CA
 (see the README's TLS notes), such as a Tailscale `https://*.ts.net`
 address.
