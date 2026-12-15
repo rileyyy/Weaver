@@ -131,10 +131,24 @@ native arm64 image on Apple Silicon fails at `compileFlutterBuildRelease`.
 Under emulation the build is slow (several minutes):
 
 ```sh
-docker run --rm --platform linux/amd64 -v "$PWD/frontend:/app" -w /app \
+docker run --rm --platform linux/amd64 -v weaver-gradle-cache:/root/.gradle \
+  -v "$PWD/frontend:/app" -w /app \
   ghcr.io/cirruslabs/flutter:3.44.0 \
   sh -c 'flutter pub get && flutter build apk --release'
 ```
+
+The `weaver-gradle-cache` volume keeps Gradle's downloads between runs,
+so a rebuild skips fetching Gradle, the Android Gradle plugin and their
+dependencies again. Delete it with `docker volume rm weaver-gradle-cache`
+to start clean.
+
+If the build stops after a few seconds with "Could not write cache
+value", Docker's disk is full: check `docker system df` and free space
+(`docker builder prune` clears build cache that nothing uses).
+
+After switching branches, a build can fail with "Failed to create MD5
+hash for file … as it does not exist": `build/` still lists the other
+branch's Dart files. Put `flutter clean &&` before `flutter pub get`.
 
 If Docker's VM has 8 GB of memory or less, the Gradle daemon gets killed
 partway through ("daemon disappeared unexpectedly"), because
