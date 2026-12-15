@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/filter_section.dart';
 import 'package:weaver/shared/models/space.dart';
 
 /// The Filters dialog's choice of Spaces. Nothing chosen means every
@@ -34,19 +35,19 @@ class SpaceFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (spaces.length < 2) return const SizedBox.shrink();
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        Text('Spaces', style: Theme.of(context).textTheme.bodySmall),
-        for (final space in spaces)
-          FilterChip(
-            label: Text(space.name),
-            selected: _isShown(space),
-            onSelected: (_) => _toggle(space),
-          ),
-      ],
+    return FilterSection(
+      title: 'Spaces',
+      child: Wrap(
+        spacing: 8,
+        children: [
+          for (final space in spaces)
+            FilterChip(
+              label: Text(space.name),
+              selected: _isShown(space),
+              onSelected: (_) => _toggle(space),
+            ),
+        ],
+      ),
     );
   }
 }

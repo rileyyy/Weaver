@@ -15,14 +15,8 @@ import 'package:weaver/features/board/trash_view_model.dart';
 import 'package:weaver/features/board/views/agenda/agenda_view.dart';
 import 'package:weaver/features/board/views/board_breakpoints.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
-import 'package:weaver/features/board/views/header/done_filter_bar.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
-import 'package:weaver/features/board/views/header/scheduled_filter_bar.dart';
-import 'package:weaver/features/board/views/header/sort_bar.dart';
-import 'package:weaver/features/board/views/header/space_filter_bar.dart';
-import 'package:weaver/features/board/views/header/status_filter_bar.dart';
-import 'package:weaver/features/board/views/header/tag_filter_bar.dart';
-import 'package:weaver/features/board/views/header/widgets/time_filter_bar.dart';
+import 'package:weaver/features/board/views/header/widgets/filters_dialog.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu_action.dart';
 import 'package:weaver/features/board/views/header/widgets/view_name_dialog.dart';
@@ -402,69 +396,7 @@ class _BoardViewState extends State<BoardView>
   Future<void> _openFiltersDialog() {
     return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Filters'),
-        content: SizedBox(
-          width: 360,
-          child: ListenableBuilder(
-            // Item edits don't notify the view model itself, but they can
-            // add or drop a tag.
-            listenable: Listenable.merge([_viewModel, _viewModel.itemChanges]),
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                SpaceFilterBar(
-                  spaces: _viewModel.spaces,
-                  selectedIds: _viewModel.selectedSpaceIds,
-                  onChanged: (ids) => unawaited(_viewModel.setSpaces(ids)),
-                ),
-                TimeFilterBar(
-                  start: _viewModel.filterStart,
-                  end: _viewModel.filterEnd,
-                  onChanged: _viewModel.setTimeFilter,
-                  onClear: _viewModel.clearTimeFilter,
-                ),
-                ScheduledFilterBar(
-                  only: _viewModel.scheduledOrInProgressOnly,
-                  onChanged: _viewModel.setScheduledOrInProgressOnly,
-                ),
-                StatusFilterBar(
-                  statuses: _viewModel.statuses,
-                  hiddenStatusIds: _viewModel.hiddenStatusIds,
-                  onToggle: _viewModel.toggleStatusVisibility,
-                  spaceNameOf: _viewModel.spansSpaces
-                      ? _viewModel.spaceNameOfStatus
-                      : null,
-                ),
-                DoneFilterBar(
-                  showDone: _viewModel.showDone,
-                  hidingDays: _viewModel.currentSpace?.doneHidingDays,
-                  onChanged: _viewModel.setShowDone,
-                ),
-                SortBar(
-                  value: _viewModel.sortOption,
-                  onChanged: _viewModel.setSortOption,
-                ),
-                TagFilterBar(
-                  availableTags: _viewModel.availableTags,
-                  isSelected: _viewModel.isTagFilterSelected,
-                  onToggle: _viewModel.toggleTagFilter,
-                  tagMatch: _viewModel.tagMatch,
-                  onTagMatchChanged: _viewModel.setTagMatch,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
+      builder: (_) => FiltersDialog(viewModel: _viewModel),
     );
   }
 
