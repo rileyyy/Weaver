@@ -13,6 +13,7 @@ import 'package:weaver/features/board/repeating_items_view_model.dart';
 import 'package:weaver/features/board/saved_views_view_model.dart';
 import 'package:weaver/features/board/trash_view_model.dart';
 import 'package:weaver/features/board/views/agenda/agenda_view.dart';
+import 'package:weaver/features/board/views/board_breakpoints.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
 import 'package:weaver/features/board/views/header/done_filter_bar.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
@@ -21,6 +22,7 @@ import 'package:weaver/features/board/views/header/sort_bar.dart';
 import 'package:weaver/features/board/views/header/space_filter_bar.dart';
 import 'package:weaver/features/board/views/header/status_filter_bar.dart';
 import 'package:weaver/features/board/views/header/tag_filter_bar.dart';
+import 'package:weaver/features/board/views/header/widgets/time_filter_bar.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu_action.dart';
 import 'package:weaver/features/board/views/header/widgets/view_name_dialog.dart';
@@ -37,12 +39,6 @@ import 'package:weaver/shared/navigation/admin_page_opener.dart';
 import 'package:weaver/shared/navigation/work_item_detail_opener.dart';
 import 'package:weaver/shared/widgets/confirm_action.dart';
 import 'package:weaver/shared/widgets/load_error_view.dart';
-
-/// Below this width, the header collapses to a column (app name on its own
-/// row) and the swimlane board's status columns become individually
-/// horizontally-scrollable — with the swimlane-label column pinned in
-/// place — rather than stretching to fill the available width.
-const double _narrowLayoutBreakpoint = 760;
 
 const Duration _searchDebounceDelay = Duration(milliseconds: 200);
 
@@ -142,7 +138,7 @@ class _BoardViewState extends State<BoardView>
   /// [view]'s layout, except that Overview, whose layout can't be changed,
   /// opens as the Agenda on a phone, where a board's columns don't fit.
   ViewLayout _layoutToOpen(SavedView view) {
-    final isPhone = MediaQuery.sizeOf(context).width < _narrowLayoutBreakpoint;
+    final isPhone = MediaQuery.sizeOf(context).width < narrowLayoutBreakpoint;
     return view.builtIn && isPhone ? ViewLayout.agenda : view.definition.layout;
   }
 
@@ -411,6 +407,12 @@ class _BoardViewState extends State<BoardView>
                   selectedIds: _viewModel.selectedSpaceIds,
                   onChanged: (ids) => unawaited(_viewModel.setSpaces(ids)),
                 ),
+                TimeFilterBar(
+                  start: _viewModel.filterStart,
+                  end: _viewModel.filterEnd,
+                  onChanged: _viewModel.setTimeFilter,
+                  onClear: _viewModel.clearTimeFilter,
+                ),
                 ScheduledFilterBar(
                   only: _viewModel.scheduledOrInProgressOnly,
                   onChanged: _viewModel.setScheduledOrInProgressOnly,
@@ -483,7 +485,7 @@ class _BoardViewState extends State<BoardView>
         builder: (context, _) {
           return LayoutBuilder(
             builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < _narrowLayoutBreakpoint;
+              final isNarrow = constraints.maxWidth < narrowLayoutBreakpoint;
               return Column(
                 children: [
                   HeaderBar(
@@ -504,10 +506,7 @@ class _BoardViewState extends State<BoardView>
                     onDrillDown: _viewModel.drillIntoScope,
                     searchController: _searchController,
                     onSearchChanged: _onSearchChanged,
-                    filterStart: _viewModel.filterStart,
-                    filterEnd: _viewModel.filterEnd,
-                    onTimeFilterChanged: _viewModel.setTimeFilter,
-                    onTimeFilterCleared: _viewModel.clearTimeFilter,
+                    filtersActive: _viewModel.hasTimeFilter,
                     onOpenFilters: _openFiltersDialog,
                     onLogout: () => unawaited(widget.onLogout()),
                     onOpenAdmin: switch (widget.openAdmin) {
@@ -519,52 +518,56 @@ class _BoardViewState extends State<BoardView>
                     tabController: _tabController,
                   ),
                   Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        _buildBoardArea(context),
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => AgendaView(
-                            boardViewModel: _viewModel,
-                            viewModel: _agendaViewModel,
-                            onItemOpened: _openDetailsById,
+                    // The header already keeps clear of the top inset.
+                    child: SafeArea(
+                      top: false,
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          _buildBoardArea(context),
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => AgendaView(
+                              boardViewModel: _viewModel,
+                              viewModel: _agendaViewModel,
+                              onItemOpened: _openDetailsById,
+                            ),
                           ),
-                        ),
-                        // Drawn from every item, so any item edit can reorder
-                        // or refilter them. Only built while their tab shows.
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => RoadmapView(
-                            viewModel: _viewModel,
-                            onItemOpened: _openDetailsById,
-                            onAddTagsRequested: _openAddTagsDialog,
-                            onSpaceTapped: (space) =>
-                                unawaited(_viewModel.focusSpace(space)),
+                          // Drawn from every item, so any item edit can reorder
+                          // or refilter them. Only built while their tab shows.
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => RoadmapView(
+                              viewModel: _viewModel,
+                              onItemOpened: _openDetailsById,
+                              onAddTagsRequested: _openAddTagsDialog,
+                              onSpaceTapped: (space) =>
+                                  unawaited(_viewModel.focusSpace(space)),
+                            ),
                           ),
-                        ),
-                        ListenableBuilder(
-                          listenable: _viewModel.itemChanges,
-                          builder: (context, _) => HierarchyView(
-                            viewModel: _viewModel,
-                            onItemOpened: _openDetailsById,
-                            onAssignRequested: _openAssignDialog,
-                            onAddTagsRequested: _openAddTagsDialog,
-                            onSpaceTapped: (space) =>
-                                unawaited(_viewModel.focusSpace(space)),
+                          ListenableBuilder(
+                            listenable: _viewModel.itemChanges,
+                            builder: (context, _) => HierarchyView(
+                              viewModel: _viewModel,
+                              onItemOpened: _openDetailsById,
+                              onAssignRequested: _openAssignDialog,
+                              onAddTagsRequested: _openAddTagsDialog,
+                              onSpaceTapped: (space) =>
+                                  unawaited(_viewModel.focusSpace(space)),
+                            ),
                           ),
-                        ),
-                        RepeatingView(
-                          viewModel: _repeatingViewModel,
-                          onItemOpened: (id) =>
-                              unawaited(_openRepeatingItem(id)),
-                          onSchedulesChanged: _refreshAfterDetailEdits,
-                        ),
-                        TrashView(
-                          viewModel: _trashViewModel,
-                          onRestored: _refreshAfterDetailEdits,
-                        ),
-                      ],
+                          RepeatingView(
+                            viewModel: _repeatingViewModel,
+                            onItemOpened: (id) =>
+                                unawaited(_openRepeatingItem(id)),
+                            onSchedulesChanged: _refreshAfterDetailEdits,
+                          ),
+                          TrashView(
+                            viewModel: _trashViewModel,
+                            onRestored: _refreshAfterDetailEdits,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

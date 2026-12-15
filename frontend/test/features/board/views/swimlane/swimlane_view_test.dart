@@ -6,6 +6,7 @@ import 'package:weaver/features/board/views/swimlane/swimlane_layout.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_view.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/grid_row_box.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/status_column.dart';
+import 'package:weaver/features/board/views/swimlane/widgets/swimlane_label.dart';
 import 'package:weaver/features/board/widgets/board_card.dart';
 import 'package:weaver/shared/models/work_item_status.dart';
 
@@ -157,5 +158,126 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(created, [('lane-b', 'done', 'Paint the shed')]);
+  });
+
+  for (final (label, width, expectedLabelWidth) in [
+    ('phone', 400.0, narrowLaneLabelWidth),
+    ('wide', 1280.0, wideLaneLabelWidth),
+  ]) {
+    testWidgets('lane titles are $expectedLabelWidth wide ($label)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_board(width));
+
+      final labelRect = tester.getRect(find.byType(SwimlaneLabel).first);
+      final firstCell = tester.getRect(find.byType(StatusColumn).first);
+      expect(labelRect.width, lessThanOrEqualTo(expectedLabelWidth));
+      expect(firstCell.left, expectedLabelWidth);
+    });
+
+    testWidgets('a long lane title still fits its row ($label)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SwimlaneView(
+                width: width,
+                statuses: const [
+                  WorkItemStatus(id: 'todo', name: 'To Do', order: 0),
+                ],
+                swimlaneListenables: [
+                  ValueNotifier(
+                    Swimlane(
+                      parentId: 'lane',
+                      title: _longTitle,
+                      cards: const [],
+                    ),
+                  ),
+                ],
+                onCardDropped: (_, _, {beforeCardId}) async {},
+                onCardCreated: (_, _, _) async => true,
+                onCardReparented: (_, _) async {},
+                onCardDetailsOpened: (_) {},
+                onSwimlaneLabelTapped: (_) {},
+                onAssignRequested: (_, _) {},
+                onAddTagsRequested: (_, _) {},
+                cardVisible: (_) => true,
+                cardComparator: null,
+                assigneeInitialFor: (_) => null,
+                typeColorFor: (_) => null,
+                collapsedSwimlaneIds: const {},
+                onToggleSwimlaneCollapsed: (_) {},
+                onToggleAllSwimlanesCollapsed: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final labelRow = find.ancestor(
+        of: find.byType(SwimlaneLabel),
+        matching: find.byType(GridRowBox),
+      );
+      final cellRow = find.ancestor(
+        of: find.byType(StatusColumn),
+        matching: find.byType(GridRowBox),
+      );
+      expect(
+        tester.getSize(labelRow).height,
+        tester.getSize(cellRow.first).height,
+      );
+    });
+  }
+
+  testWidgets('the status header row is headerRowHeight tall', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_board(1280));
+
+    final headerRow = find.ancestor(
+      of: find.text('To Do'),
+      matching: find.byType(GridRowBox),
+    );
+    expect(tester.getSize(headerRow).height, headerRowHeight);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a grid line separates lane titles from the status columns', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_board(1280));
+
+    final separator = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.position == DecorationPosition.foreground &&
+          widget.decoration ==
+              const BoxDecoration(
+                border: Border(right: BorderSide(color: gridLineColor)),
+              ),
+    );
+    expect(separator, findsOneWidget);
+    final separatorRect = tester.getRect(separator);
+    expect(separatorRect.right, wideLaneLabelWidth);
+    // It runs the board's full height: header row plus every lane.
+    final board = tester.getRect(find.byType(SwimlaneView));
+    expect(separatorRect.height, board.height);
   });
 }

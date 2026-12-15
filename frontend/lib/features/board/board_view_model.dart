@@ -316,6 +316,10 @@ class BoardViewModel extends ViewModel {
 
   DateTime? get filterStart => _filters.start;
   DateTime? get filterEnd => _filters.end;
+
+  /// Whether a "Show items active" date range is set. It lives in the
+  /// Filters dialog, so the header marks the Filters button while it is.
+  bool get hasTimeFilter => _filters.start != null || _filters.end != null;
   String get searchQuery => _filters.searchQuery;
   CardSortOption get sortOption => _filters.sortOption;
 

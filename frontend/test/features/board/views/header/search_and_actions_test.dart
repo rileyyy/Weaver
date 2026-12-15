@@ -29,6 +29,7 @@ void main() {
               child: SearchAndActions(
                 controller: TextEditingController(),
                 onSearchChanged: (_) {},
+                filtersActive: false,
                 onOpenFilters: () {},
                 onLogout: () {},
               ),
@@ -51,6 +52,7 @@ void main() {
         body: SearchAndActions(
           controller: TextEditingController(),
           onSearchChanged: (_) {},
+          filtersActive: false,
           onOpenFilters: () {},
           onLogout: () {},
           onOpenAdmin: onOpenAdmin,
