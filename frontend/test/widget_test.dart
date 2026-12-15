@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:weaver/app.dart';
 import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/network/server_origin_store.dart';
+import 'package:weaver/core/theme/app_theme.dart';
+import 'package:weaver/core/theme/appearance.dart';
+import 'package:weaver/core/theme/appearance_store.dart';
+import 'package:weaver/core/theme/colour_scheme_choice.dart';
 import 'package:weaver/features/auth/data/auth_repository.dart';
 import 'package:weaver/features/auth/data/auth_session_store.dart';
 import 'package:weaver/features/auth/data/secure_token_store.dart';
@@ -29,6 +33,7 @@ import 'package:weaver/shared/models/work_item_status.dart';
 import 'package:weaver/shared/recurrence/data/recurrence_repository.dart';
 
 import 'core/network/fakes/in_memory_server_origin_store.dart';
+import 'core/theme/fakes/in_memory_appearance_store.dart';
 import 'features/board/fakes/fake_calendar_repository.dart';
 import 'features/board/fakes/fake_view_repository.dart';
 import 'shared/fakes/work_items.dart';
@@ -206,6 +211,8 @@ void main() {
       ..registerLazySingleton<ServerOriginStore>(
         () => InMemoryServerOriginStore('https://weaver.test'),
       )
+      ..unregister<AppearanceStore>()
+      ..registerLazySingleton<AppearanceStore>(InMemoryAppearanceStore.new)
       ..unregister<CalendarRepository>()
       ..registerLazySingleton<CalendarRepository>(FakeCalendarRepository.new)
       ..unregister<RecurrenceRepository>()
@@ -483,5 +490,48 @@ void main() {
       expect(find.byType(SpaceSectionHeader), findsNWidgets(2));
       expect(find.text('Swimlane board'), findsOneWidget);
     });
+  });
+
+  testWidgets('the Appearance button restyles the app and remembers it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Appearance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forest'));
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+    expect(
+      app.darkTheme!.colorScheme,
+      AppTheme.dark(ColourSchemeChoice.forest).colorScheme,
+    );
+    final store = getIt<AppearanceStore>() as InMemoryAppearanceStore;
+    expect(store.stored.scheme, ColourSchemeChoice.forest);
+    expect(store.stored.mode, ThemeMode.dark);
+  });
+
+  testWidgets('the app opens in the remembered appearance', (
+    WidgetTester tester,
+  ) async {
+    (getIt<AppearanceStore>() as InMemoryAppearanceStore).stored =
+        const Appearance(
+          scheme: ColourSchemeChoice.rose,
+          mode: ThemeMode.light,
+        );
+
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.light);
+    expect(
+      app.theme!.colorScheme,
+      AppTheme.light(ColourSchemeChoice.rose).colorScheme,
+    );
   });
 }

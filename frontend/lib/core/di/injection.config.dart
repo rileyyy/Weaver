@@ -18,6 +18,10 @@ import 'package:weaver/core/network/flutter_secure_server_origin_store.dart'
     as _i781;
 import 'package:weaver/core/network/server_origin_store.dart' as _i936;
 import 'package:weaver/core/network/server_settings.dart' as _i577;
+import 'package:weaver/core/theme/appearance_store.dart' as _i996;
+import 'package:weaver/core/theme/appearance_view_model.dart' as _i703;
+import 'package:weaver/core/theme/flutter_secure_appearance_store.dart'
+    as _i880;
 import 'package:weaver/features/admin/agent_admin_view_model.dart' as _i588;
 import 'package:weaver/features/admin/agent_keys_view_model.dart' as _i841;
 import 'package:weaver/features/admin/custom_field_admin_view_model.dart'
@@ -168,11 +172,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i52.AttachmentCamera>(
       () => _i714.ImagePickerAttachmentCamera(),
     );
+    gh.lazySingleton<_i996.AppearanceStore>(
+      () => _i880.FlutterSecureAppearanceStore(),
+    );
     gh.lazySingleton<_i577.ServerSettings>(
       () => _i577.ServerSettings(gh<_i936.ServerOriginStore>()),
     );
     gh.factory<_i202.ApiEndpoint>(
       () => networkModule.apiEndpoint(gh<_i577.ServerSettings>()),
+    );
+    gh.lazySingleton<_i703.AppearanceViewModel>(
+      () => _i703.AppearanceViewModel(gh<_i996.AppearanceStore>()),
     );
     gh.lazySingleton<_i899.AuthRepository>(
       () => _i461.ApiAuthRepository(

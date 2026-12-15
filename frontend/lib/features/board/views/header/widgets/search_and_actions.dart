@@ -19,6 +19,7 @@ class SearchAndActions extends StatelessWidget {
     required this.onOpenFilters,
     required this.onLogout,
     this.onOpenAdmin,
+    this.onOpenAppearance,
   });
 
   final TextEditingController controller;
@@ -29,6 +30,7 @@ class SearchAndActions extends StatelessWidget {
 
   /// Null hides the Admin button, for users who aren't admins.
   final VoidCallback? onOpenAdmin;
+  final VoidCallback? onOpenAppearance;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,7 @@ class SearchAndActions extends StatelessWidget {
           onOpenFilters: onOpenFilters,
           onLogout: onLogout,
           onOpenAdmin: onOpenAdmin,
+          onOpenAppearance: onOpenAppearance,
         ),
       ],
     );

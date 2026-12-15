@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/core/theme/colour_scheme_choice.dart';
 
 /// Blends a color toward white by a given amount, used to give the
 /// swimlane board a background visually distinct (lighter) from the
@@ -14,30 +15,30 @@ extension ColorShade on Color {
 }
 
 abstract final class AppTheme {
-  static const Color _seedColor = Colors.indigo;
-
   /// Scales every text style slightly above Material's defaults, applied
   /// uniformly via [TextTheme.apply] rather than bumping individual style
   /// sizes, so relative proportions (title vs. body vs. caption) stay
   /// consistent everywhere text is rendered.
   static const double _fontSizeFactor = 1.1;
 
-  static ThemeData get light => _withScaledFonts(
-    ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: _seedColor),
-      useMaterial3: true,
-    ),
-  );
+  static ThemeData light([
+    ColourSchemeChoice scheme = ColourSchemeChoice.standard,
+  ]) => _themed(scheme, Brightness.light);
 
-  static ThemeData get dark => _withScaledFonts(
-    ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _seedColor,
-        brightness: Brightness.dark,
-      ),
-      useMaterial3: true,
-    ),
-  );
+  static ThemeData dark([
+    ColourSchemeChoice scheme = ColourSchemeChoice.standard,
+  ]) => _themed(scheme, Brightness.dark);
+
+  static ThemeData _themed(ColourSchemeChoice scheme, Brightness brightness) =>
+      _withScaledFonts(
+        ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: scheme.seed,
+            brightness: brightness,
+          ),
+          useMaterial3: true,
+        ),
+      );
 
   static ThemeData _withScaledFonts(ThemeData theme) =>
       theme.copyWith(textTheme: _scaled(theme.textTheme));
