@@ -33,7 +33,7 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
-## 2026-11-18 — Board fixes from first use
+## 2026-12-15 — Board fixes from first use
 
 `feature/board-usability-feedback` (tickets 01–03 of
 [the board usability feedback](.scratch/board-usability-feedback/spec.md)).
@@ -50,6 +50,15 @@ because Milestone 9's "assigned to" field needs Milestone 10's users.
 - **The Backlog tab is hidden.** It showed the same items as the
   Hierarchy with less to do with them. Its code and the server's
   Backlog-only query stay.
+
+## 2026-12-15 — Android release builds work again
+
+`bugfix/android-gradle-plugin`.
+
+- **The release APK builds again.** The image and camera plugins added
+  with thumbnails pull in AndroidX libraries that need Android Gradle
+  plugin 8.9.1, and the build failed its AAR metadata check on 8.7.3.
+  The plugin is now 8.9.1; the Gradle 8.12 wrapper already supports it.
 
 ## 2026-11-12 — A Space's history
 
