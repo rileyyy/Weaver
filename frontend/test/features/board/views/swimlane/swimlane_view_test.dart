@@ -197,7 +197,11 @@ void main() {
                 ],
                 swimlaneListenables: [
                   ValueNotifier(
-                    Swimlane(parentId: 'lane', title: _longTitle, cards: []),
+                    Swimlane(
+                      parentId: 'lane',
+                      title: _longTitle,
+                      cards: const [],
+                    ),
                   ),
                 ],
                 onCardDropped: (_, _, {beforeCardId}) async {},

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:weaver/features/board/models/scope_crumb.dart';
+import 'package:weaver/features/board/views/header/widgets/current_crumb.dart';
 
 class BreadcrumbBar extends StatelessWidget {
   const BreadcrumbBar({
@@ -35,7 +36,11 @@ class BreadcrumbBar extends StatelessWidget {
               color: Theme.of(context).colorScheme.outline,
             ),
           if (i == lastIndex)
-            _currentCrumb(context, breadcrumbs[i])
+            CurrentCrumb(
+              crumb: breadcrumbs[i],
+              drillDownTargets: drillDownTargets,
+              onDrillDown: onDrillDown,
+            )
           else
             TextButton(
               onPressed: () => unawaited(onSelect(i)),
@@ -43,35 +48,6 @@ class BreadcrumbBar extends StatelessWidget {
             ),
         ],
       ],
-    );
-  }
-
-  Widget _currentCrumb(BuildContext context, ScopeCrumb crumb) {
-    final title = Text(
-      crumb.title,
-      style: Theme.of(context).textTheme.titleLarge,
-    );
-    if (drillDownTargets.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: title,
-      );
-    }
-
-    return PopupMenuButton<ScopeCrumb>(
-      tooltip: 'Drill down into a lane',
-      onSelected: (target) => unawaited(onDrillDown(target)),
-      itemBuilder: (_) => [
-        for (final target in drillDownTargets)
-          PopupMenuItem(value: target, child: Text(target.title)),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [title, const Icon(Icons.arrow_drop_down)],
-        ),
-      ),
     );
   }
 }

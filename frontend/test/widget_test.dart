@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:weaver/features/board/views/header/header_bar.dart';
 import 'package:weaver/app.dart';
 import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/network/server_origin_store.dart';
@@ -17,6 +16,7 @@ import 'package:weaver/features/board/models/swimlane_items.dart';
 import 'package:weaver/features/board/models/view_definition.dart';
 import 'package:weaver/features/board/models/view_layout.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
+import 'package:weaver/features/board/views/header/header_bar.dart';
 import 'package:weaver/shared/models/custom_field.dart';
 import 'package:weaver/shared/models/space.dart';
 import 'package:weaver/shared/models/user.dart';
@@ -140,8 +140,9 @@ Future<void> _openOverviewByDefault() async {
   );
 }
 
+/// Read from the tabs' content: a collapsed header has no tab bar.
 int _shownTab(WidgetTester tester) =>
-    tester.widget<TabBar>(find.byType(TabBar)).controller!.index;
+    tester.widget<TabBarView>(find.byType(TabBarView)).controller!.index;
 
 void main() {
   setUp(() async {
@@ -319,10 +320,25 @@ void main() {
 
     final header = tester.getRect(find.byType(HeaderBar));
     expect(header.top, 0, reason: "the header's color runs behind the bar");
-    for (final control in [find.byTooltip('Views'), find.byType(TabBar)]) {
-      expect(tester.getRect(control).top, greaterThanOrEqualTo(120));
-    }
+    // A phone starts with the header collapsed to its single row.
+    expect(
+      tester.getRect(find.byTooltip('Expand header')).top,
+      greaterThanOrEqualTo(120),
+    );
     final body = tester.getRect(find.byType(TabBarView));
     expect(body.bottom, lessThanOrEqualTo(844 - 34));
+  });
+
+  testWidgets('the date range lives in the Filters dialog', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Show items active'), findsNothing);
+
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show items active'), findsOneWidget);
   });
 }

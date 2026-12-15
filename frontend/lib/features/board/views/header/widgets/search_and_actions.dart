@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/header_action_buttons.dart';
 
 /// The search field takes this share of the width left beside the buttons.
 const double searchWidthFraction = 1 / 3;
@@ -14,6 +15,7 @@ class SearchAndActions extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onSearchChanged,
+    required this.filtersActive,
     required this.onOpenFilters,
     required this.onLogout,
     this.onOpenAdmin,
@@ -21,6 +23,7 @@ class SearchAndActions extends StatelessWidget {
 
   final TextEditingController controller;
   final ValueChanged<String> onSearchChanged;
+  final bool filtersActive;
   final VoidCallback onOpenFilters;
   final VoidCallback onLogout;
 
@@ -57,21 +60,11 @@ class SearchAndActions extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        IconButton(
-          icon: const Icon(Icons.filter_list),
-          tooltip: 'Filters',
-          onPressed: onOpenFilters,
-        ),
-        if (onOpenAdmin case final openAdmin?)
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Admin',
-            onPressed: openAdmin,
-          ),
-        IconButton(
-          icon: const Icon(Icons.logout),
-          tooltip: 'Sign out',
-          onPressed: onLogout,
+        HeaderActionButtons(
+          filtersActive: filtersActive,
+          onOpenFilters: onOpenFilters,
+          onLogout: onLogout,
+          onOpenAdmin: onOpenAdmin,
         ),
       ],
     );
