@@ -720,16 +720,31 @@ class BoardViewModel extends ViewModel {
     );
   }
 
-  /// The current scope's swimlanes, as the scopes the board can drill one
-  /// level further into.
-  List<ScopeCrumb> get drillDownTargets => [
-    for (final lane in _swimlanes)
-      ScopeCrumb(
-        id: lane.parentId,
-        title: lane.title,
-        spaceId: _laneSpaceIds[lane.parentId],
-      ),
-  ];
+  /// Whether the board is at a View's top, above its Spaces, where one
+  /// level down is a Space rather than a lane.
+  bool get _atViewRootOfSeveralSpaces =>
+      (_breadcrumbs.lastOrNull?.isViewRoot ?? false) && _shownSpaces.length > 1;
+
+  /// What's exactly one level below the current scope: the Spaces at a
+  /// View's top, otherwise the current scope's lanes. Offering lanes at a
+  /// View's top skipped the Space between them, so picking one jumped two
+  /// levels at once.
+  List<ScopeCrumb> get drillDownTargets => _atViewRootOfSeveralSpaces
+      ? [for (final space in _shownSpaces) _spaceCrumb(space)]
+      : [
+          for (final lane in _swimlanes)
+            ScopeCrumb(
+              id: lane.parentId,
+              title: lane.title,
+              spaceId: _laneSpaceIds[lane.parentId],
+            ),
+        ];
+
+  /// Names what [drillDownTargets] are, for the heading over them.
+  String get drillDownHeading {
+    final here = _breadcrumbs.lastOrNull?.title ?? '';
+    return _atViewRootOfSeveralSpaces ? 'Spaces in $here' : 'Lanes in $here';
+  }
 
   /// Re-scopes the board to [card]'s own children — they become the new
   /// swimlanes. Pushes [card] onto the breadcrumb trail.
@@ -740,6 +755,10 @@ class BoardViewModel extends ViewModel {
   /// [drillDownTargets], and pushes [target] onto the breadcrumb trail. From
   /// a View's root, its Space is pushed first.
   Future<void> drillIntoScope(ScopeCrumb target) {
+    if (target case ScopeCrumb(id: null, :final spaceId?)) {
+      final space = _spaceById(_spaces, spaceId);
+      if (space != null) return focusSpace(space);
+    }
     final spaceId =
         target.spaceId ?? _items[target.id ?? '']?.spaceId ?? currentSpace?.id;
     final space = _spaceById(_spaces, spaceId);

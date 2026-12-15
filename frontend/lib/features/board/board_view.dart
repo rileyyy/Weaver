@@ -511,10 +511,14 @@ class _BoardViewState extends State<BoardView>
                         defaultViewId: _savedViews.defaultViewId,
                         onOpen: (view) => unawaited(_openView(view)),
                         onAction: (action) => unawaited(_onViewAction(action)),
+                        showsName:
+                            !(_viewModel.breadcrumbs.firstOrNull?.isViewRoot ??
+                                true),
                       ),
                     ),
                     breadcrumbs: _viewModel.breadcrumbs,
                     onSelectBreadcrumb: _viewModel.navigateToBreadcrumb,
+                    drillDownHeading: _viewModel.drillDownHeading,
                     drillDownTargets: _viewModel.drillDownTargets,
                     onDrillDown: _viewModel.drillIntoScope,
                     searchController: _searchController,
