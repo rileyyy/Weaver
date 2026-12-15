@@ -10,8 +10,8 @@ that content needs.
 - [x] Phone card: id row, two-line title, nothing else
 - [x] Lane-height maths uses the compact card's height
 - [x] Widget tests
-- [ ] Checked on a real phone
-  - Not checked on a device yet.
+- [x] Checked on a real phone
+  - Checked on the user's phone, 2026-12-15.
 
 ## Comments
 
