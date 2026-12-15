@@ -29,6 +29,7 @@ void main() {
     WidgetTester tester, {
     SavedView current = _overview,
     String defaultViewId = 'overview',
+    bool showsName = false,
   }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -38,6 +39,7 @@ void main() {
           defaultViewId: defaultViewId,
           onOpen: (view) => opened.add(view.id),
           onAction: actions.add,
+          showsName: showsName,
         ),
       ),
     ),
@@ -48,11 +50,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the open View and switches to another', (tester) async {
+  testWidgets("names the View when the trail doesn't", (tester) async {
+    await pumpMenu(tester, current: _village, showsName: true);
+
+    expect(find.text('Village only'), findsOneWidget);
+  });
+
+  testWidgets('ticks the open View and switches to another', (tester) async {
     await pumpMenu(tester);
-    expect(find.text('Overview'), findsOneWidget);
+    // The button is an icon: the trail after it already names the View.
+    expect(find.text('Overview'), findsNothing);
 
     await openMenu(tester);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Overview'),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Village only'));
     await tester.pumpAndSettle();
 

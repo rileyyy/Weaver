@@ -5,8 +5,20 @@
 disabled, with a short note saying why. With one Space, or Spaces whose
 statuses match, it works as now.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Disabled with a note when the shown Spaces' statuses differ
-- [ ] Enabled for one Space or matching Spaces
-- [ ] Tests
+- [x] Disabled with a note when the shown Spaces' statuses differ
+- [x] Enabled for one Space or matching Spaces
+- [x] Tests
+
+## Comments
+
+**2026-12-15, on implementation:**
+
+- Columns already hidden are kept but not applied while the shown Spaces
+  differ: applying them would hide columns the greyed-out control can't
+  bring back, and clearing them would lose the choice after a glance at
+  another Space.
+- Open idea: while Spaces share columns, the chips are still one per
+  Space's status ("To Do (Home)", "To Do (Village)"). One chip per column
+  name, hiding it in every Space, may fit "Show columns" better.

@@ -18,14 +18,8 @@ import 'package:weaver/features/board/trash_view_model.dart';
 import 'package:weaver/features/board/views/agenda/agenda_view.dart';
 import 'package:weaver/features/board/views/board_breakpoints.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
-import 'package:weaver/features/board/views/header/done_filter_bar.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
-import 'package:weaver/features/board/views/header/scheduled_filter_bar.dart';
-import 'package:weaver/features/board/views/header/sort_bar.dart';
-import 'package:weaver/features/board/views/header/space_filter_bar.dart';
-import 'package:weaver/features/board/views/header/status_filter_bar.dart';
-import 'package:weaver/features/board/views/header/tag_filter_bar.dart';
-import 'package:weaver/features/board/views/header/widgets/time_filter_bar.dart';
+import 'package:weaver/features/board/views/header/widgets/filters_dialog.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu_action.dart';
 import 'package:weaver/features/board/views/header/widgets/view_name_dialog.dart';
@@ -86,6 +80,19 @@ class _BoardViewState extends State<BoardView>
   /// Swimlanes (keyed by their parent work item id) currently collapsed to a
   /// single-line label — purely view state, not persisted.
   final Set<String> _collapsedSwimlaneIds = {};
+
+  /// Spaces whose status header and lanes are hidden under their heading.
+  /// Kept apart from [_collapsedSwimlaneIds] so expanding a Space brings its
+  /// lanes back as they were. View state only, not persisted.
+  final Set<String> _collapsedSpaceIds = {};
+
+  void _toggleSpaceCollapsed(String spaceId) {
+    setState(() {
+      if (!_collapsedSpaceIds.remove(spaceId)) {
+        _collapsedSpaceIds.add(spaceId);
+      }
+    });
+  }
 
   void _toggleSwimlaneCollapsed(String parentId) {
     setState(() {
@@ -412,69 +419,7 @@ class _BoardViewState extends State<BoardView>
   Future<void> _openFiltersDialog() {
     return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Filters'),
-        content: SizedBox(
-          width: 360,
-          child: ListenableBuilder(
-            // Item edits don't notify the view model itself, but they can
-            // add or drop a tag.
-            listenable: Listenable.merge([_viewModel, _viewModel.itemChanges]),
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                SpaceFilterBar(
-                  spaces: _viewModel.spaces,
-                  selectedIds: _viewModel.selectedSpaceIds,
-                  onChanged: (ids) => unawaited(_viewModel.setSpaces(ids)),
-                ),
-                TimeFilterBar(
-                  start: _viewModel.filterStart,
-                  end: _viewModel.filterEnd,
-                  onChanged: _viewModel.setTimeFilter,
-                  onClear: _viewModel.clearTimeFilter,
-                ),
-                ScheduledFilterBar(
-                  only: _viewModel.scheduledOrInProgressOnly,
-                  onChanged: _viewModel.setScheduledOrInProgressOnly,
-                ),
-                StatusFilterBar(
-                  statuses: _viewModel.statuses,
-                  hiddenStatusIds: _viewModel.hiddenStatusIds,
-                  onToggle: _viewModel.toggleStatusVisibility,
-                  spaceNameOf: _viewModel.spansSpaces
-                      ? _viewModel.spaceNameOfStatus
-                      : null,
-                ),
-                DoneFilterBar(
-                  showDone: _viewModel.showDone,
-                  hidingDays: _viewModel.currentSpace?.doneHidingDays,
-                  onChanged: _viewModel.setShowDone,
-                ),
-                SortBar(
-                  value: _viewModel.sortOption,
-                  onChanged: _viewModel.setSortOption,
-                ),
-                TagFilterBar(
-                  availableTags: _viewModel.availableTags,
-                  isSelected: _viewModel.isTagFilterSelected,
-                  onToggle: _viewModel.toggleTagFilter,
-                  tagMatch: _viewModel.tagMatch,
-                  onTagMatchChanged: _viewModel.setTagMatch,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
+      builder: (_) => FiltersDialog(viewModel: _viewModel),
     );
   }
 
@@ -521,10 +466,14 @@ class _BoardViewState extends State<BoardView>
                         defaultViewId: _savedViews.defaultViewId,
                         onOpen: (view) => unawaited(_openView(view)),
                         onAction: (action) => unawaited(_onViewAction(action)),
+                        showsName:
+                            !(_viewModel.breadcrumbs.firstOrNull?.isViewRoot ??
+                                true),
                       ),
                     ),
                     breadcrumbs: _viewModel.breadcrumbs,
                     onSelectBreadcrumb: _viewModel.navigateToBreadcrumb,
+                    drillDownHeading: _viewModel.drillDownHeading,
                     drillDownTargets: _viewModel.drillDownTargets,
                     onDrillDown: _viewModel.drillIntoScope,
                     searchController: _searchController,
@@ -651,20 +600,41 @@ class _BoardViewState extends State<BoardView>
           builder: (context, constraints) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final section in sections) ...[
-                if (sections.length > 1)
-                  SpaceSectionHeader(
-                    space: section.space,
-                    onTap: () =>
-                        unawaited(_viewModel.focusSpace(section.space)),
-                  ),
-                _buildSection(context, section, constraints.maxWidth),
-              ],
+              for (final section in sections)
+                ..._buildSpace(
+                  context,
+                  section,
+                  constraints.maxWidth,
+                  showHeading: sections.length > 1,
+                ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// One Space's heading, when several show, over its section unless the
+  /// Space is collapsed. A lone Space has no heading to expand it from, so it
+  /// always shows its section.
+  List<Widget> _buildSpace(
+    BuildContext context,
+    BoardSection section,
+    double width, {
+    required bool showHeading,
+  }) {
+    final space = section.space;
+    if (!showHeading) return [_buildSection(context, section, width)];
+    final collapsed = _collapsedSpaceIds.contains(space.id);
+    return [
+      SpaceSectionHeader(
+        space: space,
+        onTap: () => unawaited(_viewModel.focusSpace(space)),
+        collapsed: collapsed,
+        onToggleCollapsed: () => _toggleSpaceCollapsed(space.id),
+      ),
+      if (!collapsed) _buildSection(context, section, width),
+    ];
   }
 
   /// One Space's lanes under its own status columns.

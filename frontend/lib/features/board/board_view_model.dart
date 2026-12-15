@@ -85,6 +85,7 @@ class BoardViewModel extends ViewModel {
   // one Space the breadcrumb is in.
   List<Space> _shownSpaces = const [];
   Map<String, List<WorkItemStatus>> _statusesBySpace = const {};
+  bool _spacesShareColumns = true;
   Map<String, String> _laneSpaceIds = const {};
 
   List<WorkItemStatus> _statuses = const [];
@@ -245,7 +246,7 @@ class BoardViewModel extends ViewModel {
         space: space,
         statuses: [
           for (final status in _statusesBySpace[space.id] ?? const [])
-            if (!_filters.hiddenStatusIds.contains(status.id)) status,
+            if (!hiddenStatusIds.contains(status.id)) status,
         ],
         lanes: [
           for (final lane in _laneNotifiers)
@@ -327,15 +328,25 @@ class BoardViewModel extends ViewModel {
   String get searchQuery => _filters.searchQuery;
   CardSortOption get sortOption => _filters.sortOption;
 
+  /// Whether every shown Space has the same columns: the same status names
+  /// in the same order. Columns can only be hidden while they do, so the
+  /// sections of a View across Spaces always show alike columns.
+  bool get spacesShareColumns => _spacesShareColumns;
+
   /// Status ids whose column is currently hidden (read-only). Checked
   /// against every status, not just [visibleStatuses], so a toggle control
   /// can always show every status as a candidate to re-enable.
-  Set<String> get hiddenStatusIds => _filters.hiddenStatusIds;
+  ///
+  /// Empty while the shown Spaces don't [spacesShareColumns]: the choice
+  /// is kept, not applied, so showing Spaces that share columns again
+  /// brings it back.
+  Set<String> get hiddenStatusIds =>
+      _spacesShareColumns ? _filters.hiddenStatusIds : const <String>{};
 
   /// [statuses], excluding any hidden via [toggleStatusVisibility].
   List<WorkItemStatus> get visibleStatuses => _visibleStatusesCache ??= [
     for (final status in _statuses)
-      if (!_filters.hiddenStatusIds.contains(status.id)) status,
+      if (!hiddenStatusIds.contains(status.id)) status,
   ];
 
   /// The name of the Space [statusId] belongs to, to tell apart statuses
@@ -404,7 +415,7 @@ class BoardViewModel extends ViewModel {
       _roadmapRootsCache ??= buildHierarchyTree(
         _hierarchyItems,
         isVisible: (item) =>
-            !_filters.hiddenStatusIds.contains(item.statusId) &&
+            !hiddenStatusIds.contains(item.statusId) &&
             (_roadmapMatches.ids?.contains(item.id) ?? false),
         comparator: hierarchyComparator,
       );
@@ -740,16 +751,31 @@ class BoardViewModel extends ViewModel {
     );
   }
 
-  /// The current scope's swimlanes, as the scopes the board can drill one
-  /// level further into.
-  List<ScopeCrumb> get drillDownTargets => [
-    for (final lane in _swimlanes)
-      ScopeCrumb(
-        id: lane.parentId,
-        title: lane.title,
-        spaceId: _laneSpaceIds[lane.parentId],
-      ),
-  ];
+  /// Whether the board is at a View's top, above its Spaces, where one
+  /// level down is a Space rather than a lane.
+  bool get _atViewRootOfSeveralSpaces =>
+      (_breadcrumbs.lastOrNull?.isViewRoot ?? false) && _shownSpaces.length > 1;
+
+  /// What's exactly one level below the current scope: the Spaces at a
+  /// View's top, otherwise the current scope's lanes. Offering lanes at a
+  /// View's top skipped the Space between them, so picking one jumped two
+  /// levels at once.
+  List<ScopeCrumb> get drillDownTargets => _atViewRootOfSeveralSpaces
+      ? [for (final space in _shownSpaces) _spaceCrumb(space)]
+      : [
+          for (final lane in _swimlanes)
+            ScopeCrumb(
+              id: lane.parentId,
+              title: lane.title,
+              spaceId: _laneSpaceIds[lane.parentId],
+            ),
+        ];
+
+  /// Names what [drillDownTargets] are, for the heading over them.
+  String get drillDownHeading {
+    final here = _breadcrumbs.lastOrNull?.title ?? '';
+    return _atViewRootOfSeveralSpaces ? 'Spaces in $here' : 'Lanes in $here';
+  }
 
   /// Re-scopes the board to [card]'s own children — they become the new
   /// swimlanes. Pushes [card] onto the breadcrumb trail.
@@ -760,6 +786,10 @@ class BoardViewModel extends ViewModel {
   /// [drillDownTargets], and pushes [target] onto the breadcrumb trail. From
   /// a View's root, its Space is pushed first.
   Future<void> drillIntoScope(ScopeCrumb target) {
+    if (target case ScopeCrumb(id: null, :final spaceId?)) {
+      final space = _spaceById(_spaces, spaceId);
+      if (space != null) return focusSpace(space);
+    }
     final spaceId =
         target.spaceId ?? _items[target.id ?? '']?.spaceId ?? currentSpace?.id;
     final space = _spaceById(_spaces, spaceId);
@@ -1135,11 +1165,14 @@ class BoardViewModel extends ViewModel {
       _shownWith(item.statusId, item.id);
 
   bool _shownWith(String statusId, String itemId) =>
-      !_filters.hiddenStatusIds.contains(statusId) && _matches(itemId);
+      !hiddenStatusIds.contains(statusId) && _matches(itemId);
 
-  /// Shows or hides [statusId]'s column. Purely a display toggle.
-  void toggleStatusVisibility(String statusId) =>
-      _setFilters(_filters.withStatusToggled(statusId));
+  /// Shows or hides [statusId]'s column. Purely a display toggle, and does
+  /// nothing while the shown Spaces don't [spacesShareColumns].
+  void toggleStatusVisibility(String statusId) {
+    if (!_spacesShareColumns) return;
+    _setFilters(_filters.withStatusToggled(statusId));
+  }
 
   void setSortOption(CardSortOption option) =>
       _setFilters(_filters.withSortOption(option));
@@ -1368,6 +1401,7 @@ class BoardViewModel extends ViewModel {
         space.id: [...boards[index].statuses]
           ..sort((a, b) => a.order.compareTo(b.order)),
     };
+    _spacesShareColumns = _haveSameColumns(_statusesBySpace.values);
     _statuses = [for (final space in spaces) ...?_statusesBySpace[space.id]];
     _statusById = {for (final status in _statuses) status.id: status};
     _typeById = {
@@ -1383,6 +1417,13 @@ class BoardViewModel extends ViewModel {
       for (final lane in lanes) ...[lane.lane, ...lane.cards],
     ], asOf: asOf);
     _setSwimlanes(_drawnFromStore([for (final lane in lanes) _layoutOf(lane)]));
+  }
+
+  static bool _haveSameColumns(Iterable<List<WorkItemStatus>> statusLists) {
+    final columns = [
+      for (final statuses in statusLists) [for (final s in statuses) s.name],
+    ];
+    return columns.every((names) => listEquals(names, columns.first));
   }
 
   static Swimlane _layoutOf(SwimlaneItems lane) => Swimlane(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weaver/features/board/views/header/widgets/filter_section.dart';
 import 'package:weaver/features/board/widgets/status_dot.dart';
 import 'package:weaver/shared/models/work_item_status.dart';
 
@@ -9,6 +10,7 @@ class StatusFilterBar extends StatelessWidget {
     required this.hiddenStatusIds,
     required this.onToggle,
     this.spaceNameOf,
+    this.enabled = true,
   });
 
   final List<WorkItemStatus> statuses;
@@ -19,24 +21,30 @@ class StatusFilterBar extends StatelessWidget {
   /// while several Spaces are shown; null while one is.
   final String? Function(String statusId)? spaceNameOf;
 
+  /// False while the shown Spaces have different columns, when hiding one
+  /// Space's column would leave the sections unlike.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      children: [
-        Text('Show columns', style: Theme.of(context).textTheme.bodySmall),
-        for (final status in statuses)
-          FilterChip(
-            avatar: StatusDot(color: status.color),
-            label: Text(switch (spaceNameOf?.call(status.id)) {
-              final space? => '${status.name} ($space)',
-              null => status.name,
-            }),
-            selected: !hiddenStatusIds.contains(status.id),
-            onSelected: (_) => onToggle(status.id),
-          ),
-      ],
+    return FilterSection(
+      title: 'Show columns',
+      note: enabled ? null : 'Spaces shown have different columns',
+      child: Wrap(
+        spacing: 8,
+        children: [
+          for (final status in statuses)
+            FilterChip(
+              avatar: StatusDot(color: status.color),
+              label: Text(switch (spaceNameOf?.call(status.id)) {
+                final space? => '${status.name} ($space)',
+                null => status.name,
+              }),
+              selected: !hiddenStatusIds.contains(status.id),
+              onSelected: enabled ? (_) => onToggle(status.id) : null,
+            ),
+        ],
+      ),
     );
   }
 }

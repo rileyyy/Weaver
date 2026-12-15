@@ -20,6 +20,7 @@ import 'package:weaver/features/board/models/view_layout.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
 import 'package:weaver/features/board/widgets/board_card.dart';
+import 'package:weaver/features/board/widgets/space_section_header.dart';
 import 'package:weaver/shared/models/custom_field.dart';
 import 'package:weaver/shared/models/space.dart';
 import 'package:weaver/shared/models/user.dart';
@@ -39,9 +40,14 @@ import 'shared/recurrence/fake_recurrence_repository.dart';
 /// Stands in for the real, network-backed [BoardRepository] so this smoke
 /// test never makes an HTTP call. It never writes, so writes aren't stubbed.
 class _StubBoardRepository implements BoardRepository {
+  _StubBoardRepository({this.spaces = const [Space(id: 'home', name: 'Home')]});
+
+  /// Every Space but Home gets one lane titled "`<Space>` lane" holding one
+  /// card titled "`<Space>` card".
+  final List<Space> spaces;
+
   @override
-  Future<List<Space>> loadSpaces() =>
-      Future.value(const [Space(id: 'home', name: 'Home')]);
+  Future<List<Space>> loadSpaces() => Future.value(spaces);
 
   @override
   Future<BoardData> loadBoard(String spaceId, String? scopeItemId) =>
@@ -49,19 +55,39 @@ class _StubBoardRepository implements BoardRepository {
         BoardData(
           statuses: const [WorkItemStatus(id: 'todo', name: 'To Do', order: 0)],
           swimlanes: [
-            SwimlaneItems(
-              lane: workItem('epic-board', title: 'Swimlane board'),
-              cards: [
-                workItem(
-                  'wi-1',
-                  title: 'Design swimlane layout',
-                  parentId: 'epic-board',
+            if (spaceId == 'home')
+              SwimlaneItems(
+                lane: workItem('epic-board', title: 'Swimlane board'),
+                cards: [
+                  workItem(
+                    'wi-1',
+                    title: 'Design swimlane layout',
+                    parentId: 'epic-board',
+                  ),
+                ],
+              )
+            else
+              SwimlaneItems(
+                lane: workItem(
+                  'lane-$spaceId',
+                  spaceId: spaceId,
+                  title: '${_nameOf(spaceId)} lane',
                 ),
-              ],
-            ),
+                cards: [
+                  workItem(
+                    'card-$spaceId',
+                    spaceId: spaceId,
+                    title: '${_nameOf(spaceId)} card',
+                    parentId: 'lane-$spaceId',
+                  ),
+                ],
+              ),
           ],
         ),
       );
+
+  String _nameOf(String spaceId) =>
+      spaces.firstWhere((space) => space.id == spaceId).name;
 
   @override
   Future<List<WorkItem>> loadAllItems(String spaceId) => Future.value(const []);
@@ -76,11 +102,15 @@ class _StubBoardRepository implements BoardRepository {
   @override
   Future<List<WorkItem>> queryItems(WorkItemQuery query) async {
     queries.add(query);
+    final spaceIds = query.spaceIds.isEmpty
+        ? spaces.map((space) => space.id)
+        : query.spaceIds;
     return [
-      for (final lane in (await loadBoard(
-        query.spaceIds.first,
-        null,
-      )).swimlanes) ...[lane.lane, ...lane.cards],
+      for (final spaceId in spaceIds)
+        for (final lane in (await loadBoard(spaceId, null)).swimlanes) ...[
+          lane.lane,
+          ...lane.cards,
+        ],
     ];
   }
 
@@ -150,6 +180,18 @@ Future<void> _relaunch(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(const WeaverApp());
   await tester.pumpAndSettle();
+}
+
+Future<void> _showSeveralSpaces() async {
+  await getIt.unregister<BoardRepository>();
+  getIt.registerLazySingleton<BoardRepository>(
+    () => _StubBoardRepository(
+      spaces: const [
+        Space(id: 'home', name: 'Home'),
+        Space(id: 'admin', name: 'Administration'),
+      ],
+    ),
+  );
 }
 
 /// Read from the tabs' content: a collapsed header has no tab bar.
@@ -419,4 +461,85 @@ void main() {
       expect(card.compact, compact);
     });
   }
+
+  group('while several Spaces show on the swim-lane board', () {
+    setUp(_showSeveralSpaces);
+
+    Future<void> pumpBoard(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1280, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const WeaverApp());
+      await tester.pumpAndSettle();
+      expect(_shownTab(tester), BoardTab.swimLanes.index);
+    }
+
+    testWidgets("a Space's chevron hides its status header and lanes, and "
+        'only its own', (WidgetTester tester) async {
+      await pumpBoard(tester);
+      expect(find.text('To Do'), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip('Collapse Administration'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Administration lane'), findsNothing);
+      expect(find.text('Administration card'), findsNothing);
+      expect(find.text('To Do'), findsOneWidget);
+      expect(find.text('Swimlane board'), findsOneWidget);
+      expect(find.text('Design swimlane layout'), findsOneWidget);
+      expect(find.byTooltip('Expand Administration'), findsOneWidget);
+      expect(find.byTooltip('Collapse Home'), findsOneWidget);
+      expect(find.text('Administration'), findsWidgets, reason: 'heading');
+    });
+
+    testWidgets('expanding a Space brings back its lanes as they were', (
+      WidgetTester tester,
+    ) async {
+      await pumpBoard(tester);
+      await tester.tap(find.byTooltip('Collapse').first);
+      await tester.pumpAndSettle();
+      final collapsedLanes = find.byTooltip('Expand').evaluate().length;
+      expect(collapsedLanes, 1);
+
+      await tester.tap(find.byTooltip('Collapse Home'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Expand'), findsNothing);
+      await tester.tap(find.byTooltip('Expand Home'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Swimlane board'), findsOneWidget);
+      expect(find.byTooltip('Expand'), findsNWidgets(collapsedLanes));
+      expect(find.text('To Do'), findsNWidgets(2));
+    });
+
+    testWidgets("tapping a Space's name still shows only that Space", (
+      WidgetTester tester,
+    ) async {
+      await pumpBoard(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SpaceSectionHeader),
+          matching: find.text('Administration'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SpaceSectionHeader), findsNothing);
+      expect(find.text('Swimlane board'), findsNothing);
+      expect(find.text('Administration lane'), findsOneWidget);
+    });
+
+    testWidgets("a Space's chevron doesn't also show only that Space", (
+      WidgetTester tester,
+    ) async {
+      await pumpBoard(tester);
+
+      await tester.tap(find.byTooltip('Collapse Administration'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SpaceSectionHeader), findsNWidgets(2));
+      expect(find.text('Swimlane board'), findsOneWidget);
+    });
+  });
 }
