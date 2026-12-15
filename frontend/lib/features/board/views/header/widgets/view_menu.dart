@@ -14,6 +14,7 @@ class ViewMenu extends StatelessWidget {
     required this.defaultViewId,
     required this.onOpen,
     required this.onAction,
+    this.showsName = false,
   });
 
   final List<SavedView> views;
@@ -21,6 +22,11 @@ class ViewMenu extends StatelessWidget {
   final String? defaultViewId;
   final ValueChanged<SavedView> onOpen;
   final ValueChanged<ViewMenuAction> onAction;
+
+  /// Puts the View's name beside the icon. Only for a View whose trail
+  /// starts at a Space rather than at the View, where the name would
+  /// otherwise show nowhere; elsewhere the first crumb already names it.
+  final bool showsName;
 
   @override
   Widget build(BuildContext context) {
@@ -69,21 +75,18 @@ class ViewMenu extends StatelessWidget {
         if (current != null && !current.builtIn)
           _action(ViewMenuAction.delete, Icons.delete_outline, 'Delete'),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.view_quilt_outlined, size: 20),
-            const SizedBox(width: 4),
-            Text(
-              current?.name ?? 'Views',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Icon(Icons.arrow_drop_down),
-          ],
-        ),
-      ),
+      // Usually an icon alone: the trail after it starts with the View's
+      // name, and the two read as a confusing pair of drop-downs.
+      icon: showsName && current != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.view_quilt_outlined),
+                const SizedBox(width: 4),
+                Text(current.name),
+              ],
+            )
+          : const Icon(Icons.view_quilt_outlined),
     );
   }
 

@@ -338,9 +338,34 @@ void main() {
   });
 
   group('the breadcrumb across Spaces', () {
-    test('drilling in from the View pushes the Space, then the item', () async {
+    test("a View's top offers its Spaces, under a heading saying so", () async {
       final viewModel = await loaded();
 
+      expect(viewModel.drillDownTargets.map((t) => t.title), [
+        'Home',
+        'Village',
+      ]);
+      expect(viewModel.drillDownHeading, 'Spaces in Overview');
+    });
+
+    test(
+      'drilling in from the View goes down one level, into the Space',
+      () async {
+        final viewModel = await loaded();
+
+        await viewModel.drillIntoScope(viewModel.drillDownTargets.first);
+
+        expect(viewModel.breadcrumbs.map((c) => c.title), ['Overview', 'Home']);
+        expect(viewModel.currentSpace, _home);
+        expect(repository.boardLoads.last, 'home/null');
+      },
+    );
+
+    test('inside a Space the lanes are offered, one level down', () async {
+      final viewModel = await loaded();
+      await viewModel.focusSpace(_home);
+
+      expect(viewModel.drillDownHeading, 'Lanes in Home');
       await viewModel.drillIntoScope(viewModel.drillDownTargets.first);
 
       expect(viewModel.breadcrumbs.map((c) => c.title), [
@@ -348,8 +373,22 @@ void main() {
         'Home',
         'home-lane',
       ]);
-      expect(viewModel.currentSpace, _home);
       expect(repository.boardLoads.last, 'home/home-lane');
+    });
+
+    test('an item lane pushed straight from the View still lands under '
+        'its Space', () async {
+      final viewModel = await loaded();
+
+      await viewModel.drillIntoScope(
+        const ScopeCrumb(id: 'home-lane', title: 'home-lane', spaceId: 'home'),
+      );
+
+      expect(viewModel.breadcrumbs.map((c) => c.title), [
+        'Overview',
+        'Home',
+        'home-lane',
+      ]);
     });
 
     test("focusing a Space shows only that Space's top level", () async {

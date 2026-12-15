@@ -10,6 +10,7 @@ const _desktop = Size(1280, 800);
 class _Harness {
   final searches = <String>[];
   final selectedCrumbs = <int>[];
+  final drilled = <ScopeCrumb>[];
   final searchController = TextEditingController();
   var filtersOpened = 0;
 }
@@ -23,6 +24,7 @@ Future<_Harness> _pump(
   ],
   bool filtersActive = false,
   String initialSearch = '',
+  List<ScopeCrumb> drillDownTargets = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -47,8 +49,9 @@ Future<_Harness> _pump(
               breadcrumbs: breadcrumbs,
               onSelectBreadcrumb: (index) async =>
                   harness.selectedCrumbs.add(index),
-              drillDownTargets: const [],
-              onDrillDown: (_) async {},
+              drillDownHeading: 'Lanes in Home',
+              drillDownTargets: drillDownTargets,
+              onDrillDown: (target) async => harness.drilled.add(target),
               searchController: harness.searchController,
               onSearchChanged: harness.searches.add,
               filtersActive: filtersActive,
@@ -244,4 +247,38 @@ void main() {
     );
     expect(badge.isLabelVisible, isFalse);
   });
+
+  for (final (label, size) in [('phone', _phone), ('wide', _desktop)]) {
+    testWidgets('the View menu leads the trail and the View name shows '
+        'once, expanded ($label)', (tester) async {
+      await _pump(tester, size: size);
+      if (size == _phone) {
+        await tester.tap(find.byTooltip('Expand header'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('All Spaces'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('View menu')).right,
+        lessThanOrEqualTo(tester.getRect(find.text('All Spaces')).left),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the › drills one level down ($label)', (tester) async {
+      const lane = ScopeCrumb(id: 'lane', title: 'Garden');
+      final harness = await _pump(
+        tester,
+        size: size,
+        drillDownTargets: const [lane],
+      );
+
+      await tester.tap(find.byTooltip('Lanes in Home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Garden'));
+      await tester.pumpAndSettle();
+
+      expect(harness.drilled, [lane]);
+    });
+  }
 }

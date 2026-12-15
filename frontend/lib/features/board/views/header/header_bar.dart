@@ -6,6 +6,7 @@ import 'package:weaver/features/board/views/board_tab.dart';
 import 'package:weaver/features/board/views/header/widgets/breadcrumb_bar.dart';
 import 'package:weaver/features/board/views/header/widgets/compact_search_field.dart';
 import 'package:weaver/features/board/views/header/widgets/current_crumb.dart';
+import 'package:weaver/features/board/views/header/widgets/drill_down_button.dart';
 import 'package:weaver/features/board/views/header/widgets/header_action_buttons.dart';
 import 'package:weaver/features/board/views/header/widgets/search_and_actions.dart';
 import 'package:weaver/features/board/views/header/widgets/tab_menu.dart';
@@ -21,6 +22,7 @@ class HeaderBar extends StatefulWidget {
     required this.viewMenu,
     required this.breadcrumbs,
     required this.onSelectBreadcrumb,
+    required this.drillDownHeading,
     required this.drillDownTargets,
     required this.onDrillDown,
     required this.searchController,
@@ -34,10 +36,12 @@ class HeaderBar extends StatefulWidget {
 
   final bool isNarrow;
 
-  /// Picks the open View; the breadcrumb follows it.
+  /// Picks the open View. It leads the breadcrumb trail, which starts at
+  /// that View.
   final Widget viewMenu;
   final List<ScopeCrumb> breadcrumbs;
   final Future<void> Function(int index) onSelectBreadcrumb;
+  final String drillDownHeading;
   final List<ScopeCrumb> drillDownTargets;
   final Future<void> Function(ScopeCrumb target) onDrillDown;
   final TextEditingController searchController;
@@ -155,13 +159,13 @@ class _HeaderBarState extends State<HeaderBar> {
             onPressed: () =>
                 unawaited(widget.onSelectBreadcrumb(crumbs.length - 2)),
           ),
-        Flexible(
-          child: CurrentCrumb(
-            crumb: crumbs.last,
-            drillDownTargets: widget.drillDownTargets,
+        Flexible(child: CurrentCrumb(crumb: crumbs.last)),
+        if (widget.drillDownTargets.isNotEmpty)
+          DrillDownButton(
+            heading: widget.drillDownHeading,
+            targets: widget.drillDownTargets,
             onDrillDown: widget.onDrillDown,
           ),
-        ),
       ],
     );
   }
@@ -193,21 +197,21 @@ class _HeaderBarState extends State<HeaderBar> {
   );
 
   BreadcrumbBar _breadcrumbBar() => BreadcrumbBar(
+    leading: widget.viewMenu,
     breadcrumbs: widget.breadcrumbs,
     onSelect: widget.onSelectBreadcrumb,
+    drillDownHeading: widget.drillDownHeading,
     drillDownTargets: widget.drillDownTargets,
     onDrillDown: widget.onDrillDown,
   );
 
-  /// The View menu shares its row with the actions, and the app's name
-  /// is left out: a phone has no room to spare.
+  /// The actions get a row of their own above the trail, and the app's
+  /// name is left out: a phone has no room to spare.
   List<Widget> _narrowRows() => [
     Row(
       children: [
         Expanded(
-          child: _showsSearchField
-              ? _searchField()
-              : Align(alignment: Alignment.centerLeft, child: widget.viewMenu),
+          child: _showsSearchField ? _searchField() : const SizedBox.shrink(),
         ),
         if (!_showsSearchField) _searchButton(),
         HeaderActionButtons(
@@ -229,7 +233,7 @@ class _HeaderBarState extends State<HeaderBar> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [widget.viewMenu, _breadcrumbBar()],
+          children: [_breadcrumbBar()],
         ),
       ),
       Padding(
