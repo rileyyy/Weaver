@@ -146,6 +146,11 @@ void main() {
     final village = tester.getTopLeft(find.text('Village')).dy;
     final villageItem = tester.getTopLeft(find.text('In village')).dy;
     expect(home < root && root < village && village < villageItem, isTrue);
+    expect(
+      find.byTooltip('Collapse Home'),
+      findsNothing,
+      reason: 'only the swim-lane board collapses a Space',
+    );
 
     await tester.tap(find.text('Village'));
     expect(tapped, ['village']);
