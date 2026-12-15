@@ -12,19 +12,25 @@ const cardDropIndicatorKey = Key('card-drop-indicator');
 /// ([cardGridSpacing] / 2 on every side): the zones cover the whole slot,
 /// so a drop in a gap lands where the indicator in that gap shows.
 ///
-/// Cards sit two to a row, so the halves are left and right: in reading
-/// order that is the same as before and after. The zones are drag targets
+/// With two cards to a row the halves are left and right, and with one
+/// card to a row (a phone) top and bottom: in reading order either is the
+/// same as before and after. The zones are drag targets
 /// drawn over the card that never claim a tap, so the card underneath
 /// still opens and drags as usual.
 class CardDropZones extends StatelessWidget {
   const CardDropZones({
     super.key,
+    this.direction = Axis.horizontal,
     required this.accepts,
     required this.movesCard,
     required this.onDropped,
     this.showsIndicatorAfter = false,
     required this.child,
   });
+
+  /// Which way the cell's cards run: [Axis.horizontal] splits the card
+  /// into left and right halves, [Axis.vertical] into top and bottom.
+  final Axis direction;
 
   final bool Function(WorkItemCard dragged) accepts;
 
@@ -46,7 +52,8 @@ class CardDropZones extends StatelessWidget {
       children: [
         child,
         Positioned.fill(
-          child: Row(
+          child: Flex(
+            direction: direction,
             children: [
               Expanded(child: _zone(CardDropSide.before)),
               Expanded(child: _zone(CardDropSide.after)),
@@ -76,27 +83,39 @@ class CardDropZones extends StatelessWidget {
   }
 
   Widget _indicator(BuildContext context, CardDropSide side) {
-    const width = 3.0;
+    const thickness = 3.0;
     // The slot's outer edge is the middle of the gap beside the card.
-    const edge = -width / 2;
+    const edge = -thickness / 2;
+    final bar = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary,
+        borderRadius: BorderRadius.circular(thickness / 2),
+      ),
+    );
     return IgnorePointer(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            key: cardDropIndicatorKey,
-            top: cardGridSpacing / 2,
-            bottom: cardGridSpacing / 2,
-            left: side == CardDropSide.before ? edge : null,
-            right: side == CardDropSide.after ? edge : null,
-            width: width,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(width / 2),
-              ),
+          if (direction == Axis.horizontal)
+            Positioned(
+              key: cardDropIndicatorKey,
+              top: cardGridSpacing / 2,
+              bottom: cardGridSpacing / 2,
+              left: side == CardDropSide.before ? edge : null,
+              right: side == CardDropSide.after ? edge : null,
+              width: thickness,
+              child: bar,
+            )
+          else
+            Positioned(
+              key: cardDropIndicatorKey,
+              left: cardGridSpacing / 2,
+              right: cardGridSpacing / 2,
+              top: side == CardDropSide.before ? edge : null,
+              bottom: side == CardDropSide.after ? edge : null,
+              height: thickness,
+              child: bar,
             ),
-          ),
         ],
       ),
     );

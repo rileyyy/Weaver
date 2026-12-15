@@ -17,6 +17,7 @@ import 'package:weaver/features/board/models/view_definition.dart';
 import 'package:weaver/features/board/models/view_layout.dart';
 import 'package:weaver/features/board/views/board_tab.dart';
 import 'package:weaver/features/board/views/header/header_bar.dart';
+import 'package:weaver/features/board/widgets/board_card.dart';
 import 'package:weaver/shared/models/custom_field.dart';
 import 'package:weaver/shared/models/space.dart';
 import 'package:weaver/shared/models/user.dart';
@@ -341,4 +342,23 @@ void main() {
 
     expect(find.text('Show items active'), findsOneWidget);
   });
+
+  for (final (label, size, compact) in [
+    ('a landscape phone', const Size(844, 390), true),
+    ('a desktop', const Size(1280, 800), false),
+  ]) {
+    testWidgets('swim-lane cards are ${compact ? '' : 'not '}compact on '
+        '$label', (WidgetTester tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const WeaverApp());
+      await tester.pumpAndSettle();
+
+      expect(_shownTab(tester), BoardTab.swimLanes.index);
+      final card = tester.widget<BoardCard>(find.byType(BoardCard).first);
+      expect(card.compact, compact);
+    });
+  }
 }
