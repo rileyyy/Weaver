@@ -4,6 +4,7 @@ import 'package:weaver/features/board/models/swimlane.dart';
 import 'package:weaver/features/board/models/work_item_card.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_layout.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_view.dart';
+import 'package:weaver/features/board/views/swimlane/widgets/card_drop_zones.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/grid_row_box.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/status_column.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/swimlane_label.dart';
@@ -17,6 +18,7 @@ Widget _board(
   double textScale = 1,
   List<WorkItemCard> extraLaneACards = const [],
   CardCreateCallback? onCardCreated,
+  bool compactCards = false,
 }) => MaterialApp(
   home: MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -66,6 +68,7 @@ Widget _board(
           collapsedSwimlaneIds: const {},
           onToggleSwimlaneCollapsed: (_) {},
           onToggleAllSwimlanesCollapsed: () {},
+          compactCards: compactCards,
         ),
       ),
     ),
@@ -279,5 +282,92 @@ void main() {
     // It runs the board's full height: header row plus every lane.
     final board = tester.getRect(find.byType(SwimlaneView));
     expect(separatorRect.height, board.height);
+  });
+
+  group('compact cards', () {
+    const second = WorkItemCard(
+      id: 'second',
+      number: 2,
+      title: 'Second',
+      parentId: 'lane-a',
+      statusId: 'todo',
+    );
+
+    testWidgets('stack one per row across the cell', (tester) async {
+      tester.view.physicalSize = const Size(844, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _board(844, compactCards: true, extraLaneACards: const [second]),
+      );
+
+      expect(tester.takeException(), isNull);
+      final cards = find.byType(BoardCard);
+      final first = tester.getRect(cards.at(0));
+      final next = tester.getRect(cards.at(1));
+      expect(next.left, first.left);
+      expect(next.top - first.bottom, cardGridSpacing);
+      final cell = tester.getRect(
+        find.ancestor(of: cards.at(0), matching: find.byType(StatusColumn)),
+      );
+      expect(first.width, cell.width - statusColumnChrome);
+      expect(tester.widget<BoardCard>(cards.at(0)).compact, isTrue);
+    });
+
+    testWidgets('leave a free row below the last card for the +', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(844, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _board(844, compactCards: true, extraLaneACards: const [second]),
+      );
+
+      final cardHeight = tester.getSize(find.byType(BoardCard).first).height;
+      final laneRow = find.ancestor(
+        of: find.byType(BoardCard).first,
+        matching: find.byType(GridRowBox),
+      );
+      // Two cards and the free slot: three rows.
+      expect(
+        tester.getSize(laneRow).height,
+        moreOrLessEquals(
+          3 * cardHeight + 2 * cardGridSpacing + statusColumnChrome,
+        ),
+      );
+    });
+
+    testWidgets('split their drop zones above and below', (tester) async {
+      tester.view.physicalSize = const Size(844, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_board(844, compactCards: true));
+
+      final zones = tester.widget<CardDropZones>(
+        find.byType(CardDropZones).first,
+      );
+      expect(zones.direction, Axis.vertical);
+    });
+
+    testWidgets('full cards still sit two to a row', (tester) async {
+      tester.view.physicalSize = const Size(1280, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_board(1280, extraLaneACards: const [second]));
+
+      final cards = find.byType(BoardCard);
+      expect(tester.getRect(cards.at(1)).top, tester.getRect(cards.at(0)).top);
+      expect(
+        tester
+            .widget<CardDropZones>(find.byType(CardDropZones).first)
+            .direction,
+        Axis.horizontal,
+      );
+    });
   });
 }
