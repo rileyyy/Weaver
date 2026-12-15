@@ -54,6 +54,15 @@ class _CreateWorkItemDialogState extends State<_CreateWorkItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // With the soft keyboard open on a phone, the dialog only gets the space
+      // above it; scrolling lets every field be reached there instead of the
+      // content overflowing beneath the actions.
+      scrollable: true,
+      // Part of the content's bottom gap moves into the actions so the
+      // scrolled content is clipped well clear of Cancel/Create, while the
+      // total gap stays the default 24px when nothing scrolls.
+      contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       title: const Text('Add Work Item'),
       content: SizedBox(
         width: 360,
@@ -97,17 +106,27 @@ class _CreateWorkItemDialogState extends State<_CreateWorkItemDialog> {
             if (!_asNewSwimlane)
               Padding(
                 padding: const EdgeInsets.only(left: 16),
-                child: DropdownButtonFormField<String>(
-                  initialValue: _selectedSwimlaneParentId,
-                  decoration: const InputDecoration(labelText: 'Swimlane'),
-                  items: [
+                // DropdownMenu rather than DropdownButtonFormField: its menu
+                // tracks the field and stays above the soft keyboard, whereas
+                // the dropdown route pins its menu to where the button was
+                // when tapped, even after the keyboard closes and the dialog
+                // moves.
+                child: DropdownMenu<String>(
+                  initialSelection: _selectedSwimlaneParentId,
+                  label: const Text('Swimlane'),
+                  expandedInsets: EdgeInsets.zero,
+                  selectOnly: true,
+                  // Match the Title/Description fields rather than
+                  // DropdownMenu's own outlined default.
+                  inputDecorationTheme: Theme.of(context).inputDecorationTheme,
+                  dropdownMenuEntries: [
                     for (final lane in widget.swimlanes)
-                      DropdownMenuItem(
+                      DropdownMenuEntry(
                         value: lane.parentId,
-                        child: Text(lane.title),
+                        label: lane.title,
                       ),
                   ],
-                  onChanged: (value) =>
+                  onSelected: (value) =>
                       setState(() => _selectedSwimlaneParentId = value),
                 ),
               ),
