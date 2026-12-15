@@ -216,14 +216,17 @@ void main() {
       );
     });
 
-    test("asks for Overview's rule over every Space shown", () async {
-      await loaded();
-      await pumpEventQueue();
+    test(
+      'asks for the scheduled-or-in-progress rule over every Space shown',
+      () async {
+        await loaded();
+        await pumpEventQueue();
 
-      final query = repository.queries.last;
-      expect(query.scheduledOrInProgressOnly, isTrue);
-      expect(query.spaceIds, {'home', 'village'});
-    });
+        final query = repository.queries.last;
+        expect(query.scheduledOrInProgressOnly, isTrue);
+        expect(query.spaceIds, {'home', 'village'});
+      },
+    );
   });
 
   test('with no Spaces there is no board to show or create in', () async {
@@ -414,6 +417,40 @@ void main() {
       );
 
       expect(repository.creates, ['Fix the fence in village under null']);
+    });
+
+    test(
+      'a cell creates under its lane, in the Space of that lane, and reloads '
+      'every Space shown',
+      () async {
+        final viewModel = await loaded();
+        repository.boardLoads.clear();
+
+        final created = await viewModel.createInLane(
+          laneId: 'village-lane',
+          statusId: 'todo',
+          title: 'Fix the fence',
+        );
+
+        expect(created, isTrue);
+        expect(repository.creates, [
+          'Fix the fence in village under village-lane',
+        ]);
+        expect(repository.boardLoads, ['home/null', 'village/null']);
+      },
+    );
+
+    test('a lane the board no longer shows creates nothing', () async {
+      final viewModel = await loaded();
+
+      final created = await viewModel.createInLane(
+        laneId: 'gone-lane',
+        statusId: 'todo',
+        title: 'Fix the fence',
+      );
+
+      expect(created, isFalse);
+      expect(repository.creates, isEmpty);
     });
   });
 

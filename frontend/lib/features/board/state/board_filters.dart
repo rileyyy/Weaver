@@ -8,7 +8,7 @@ import 'package:weaver/shared/models/work_item_query.dart';
 
 /// Everything the board's header controls: which Spaces, time range,
 /// search, hidden status columns, selected tags, sort, whether old Done
-/// items show and Overview's rule. Immutable; each change returns a new
+/// items show and the scheduled-or-in-progress rule. Immutable; each change returns a new
 /// value. A View stores some of these ([withView], [toDefinition]).
 ///
 /// Which items match the time range, search, tags and done-hiding is the
@@ -48,7 +48,7 @@ class BoardFilters {
   /// The Spaces shown; empty for every Space.
   final Set<String> spaceIds;
 
-  /// Overview's rule: only items in a Doing status or with dates.
+  /// The scheduled-or-in-progress rule: only items in a Doing status or with dates.
   final bool scheduledOrInProgressOnly;
 
   /// Either bound may be null (open on that side). An inverted range is
@@ -121,7 +121,7 @@ class BoardFilters {
   };
 
   /// The server query over [shownSpaceIds] with this header's time range,
-  /// search, tags, done-hiding and Overview's rule. Hiding a status or
+  /// search, tags, done-hiding and the scheduled-or-in-progress rule. Hiding a status or
   /// changing the sort leaves it equal, as neither needs a new request.
   WorkItemQuery toQuery(Set<String> shownSpaceIds) => _query(
     shownSpaceIds,
@@ -133,7 +133,7 @@ class BoardFilters {
   /// [toQuery] for the Roadmap showing [window]. The Roadmap is
   /// time-framed, so it always asks for a date window (ADR-0003): the days
   /// both [window] and the header's range cover. Null when they share no
-  /// day, so nothing can match. Overview's rule is left off: within a
+  /// day, so nothing can match. The scheduled-or-in-progress rule is left off: within a
   /// window it would only add undated Doing items, which are Backlog items.
   WorkItemQuery? toRoadmapQuery(
     Set<String> shownSpaceIds,

@@ -31,7 +31,7 @@ namespace Weaver.Application.Services;
 /// </param>
 /// <param name="ScheduledOrInProgressOnly">
 /// Only items in a Doing-category status or with dates overlapping the window (with no window,
-/// any dated item), plus the undated ancestors of those. This is Overview's rule (ADR-0006): the
+/// any dated item), plus the undated ancestors of those. This is the scheduled-or-in-progress rule (ADR-0006): the
 /// window narrows only the dated items, never the Doing ones.
 /// </param>
 /// <param name="ApplyDoneHiding">

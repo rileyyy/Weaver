@@ -242,6 +242,16 @@ void main() {
     expect(find.text('Tree of things'), findsWidgets);
   });
 
+  testWidgets('the tab bar has no Backlog tab while it is hidden', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(Tab, 'Hierarchy'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Backlog'), findsNothing);
+  });
+
   testWidgets('saving the header as a new View stores it and opens it', (
     WidgetTester tester,
   ) async {

@@ -5,6 +5,7 @@ import 'package:weaver/features/board/models/work_item_card.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_layout.dart';
 import 'package:weaver/features/board/views/swimlane/swimlane_view.dart';
 import 'package:weaver/features/board/views/swimlane/widgets/grid_row_box.dart';
+import 'package:weaver/features/board/views/swimlane/widgets/status_column.dart';
 import 'package:weaver/features/board/widgets/board_card.dart';
 import 'package:weaver/shared/models/work_item_status.dart';
 
@@ -14,6 +15,7 @@ Widget _board(
   double width, {
   double textScale = 1,
   List<WorkItemCard> extraLaneACards = const [],
+  CardCreateCallback? onCardCreated,
 }) => MaterialApp(
   home: MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -50,6 +52,7 @@ Widget _board(
             ),
           ],
           onCardDropped: (_, _, {beforeCardId}) async {},
+          onCardCreated: onCardCreated ?? (_, _, _) async => true,
           onCardReparented: (_, _) async {},
           onCardDetailsOpened: (_) {},
           onSwimlaneLabelTapped: (_) {},
@@ -127,5 +130,32 @@ void main() {
     );
     expect(second.left - first.right, cardGridSpacing);
     expect(first.top - laneRow.top, statusColumnMargin + cardGridSpacing);
+  });
+
+  testWidgets("a cell's + creates under its lane, in its column's status", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final created = <(String, String, String)>[];
+    await tester.pumpWidget(
+      _board(
+        1280,
+        onCardCreated: (laneId, statusId, title) async {
+          created.add((laneId, statusId, title));
+          return true;
+        },
+      ),
+    );
+
+    // Lane B's cells come after lane A's: To Do, then Done.
+    await tester.tap(find.byTooltip('Add to Done').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Paint the shed');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(created, [('lane-b', 'done', 'Paint the shed')]);
   });
 }

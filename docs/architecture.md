@@ -750,7 +750,7 @@ and MCP `search_work_items` (`WorkItemSummary`s). Views store its inputs
   over the parents of the dated matches. A window ending before it
   starts is a 400.
 - **Backlog-only** is every non-Done item with no dates.
-- **Scheduled-or-in-progress-only** is Overview's rule: every item in a
+- **Scheduled-or-in-progress-only** (once Overview's rule, now opt-in): every item in a
   Doing-category status, whatever its dates, or with dates overlapping the
   window (any dated item when there's no window). It's an OR, which the
   other inputs can't express, so it lives inside the date-window rule:
@@ -792,8 +792,8 @@ A View is a stored instance of the work-item query plus a layout
   included) or deletes one. Names are unique ignoring case, as for
   Spaces.
 - **Overview is built in, not stored** (`View.Overview()`, id
-  `View.OverviewId`): every Space, scheduled-or-in-progress-only, old Done
-  items hidden, Board layout. It's listed first, read and run like any
+  `View.OverviewId`): every Space, every item, old Done items hidden,
+  Board layout. It's listed first, read and run like any
   View, and changing or deleting it is a 400 (`BuiltInViewException`).
   Its name counts as taken.
 - **Each user's default View** is a `DefaultViews` row (user id as key,
@@ -1585,7 +1585,7 @@ with an agent key, so it can't do anything that key couldn't.
 - **Views open in the header's View menu** (`ViewMenu`,
   `SavedViewsViewModel`, ticket 23). Opening one replaces the header's
   query inputs with the View's (`BoardFilters.withView`): its Spaces,
-  search, tags, tag match, show-done and Overview's rule; the time range,
+  search, tags, tag match, show-done and the scheduled-or-in-progress rule; the time range,
   hidden statuses and sort stay, since a View doesn't store them. Its
   layout picks the tab. "Save as new View" stores the header's inputs and
   the current tab (`BoardFilters.toDefinition`; a tab that isn't a layout
@@ -1593,7 +1593,7 @@ with an agent key, so it can't do anything that key couldn't.
   way. Rename keeps the rest of the stored definition rather than the
   header's. Overview offers neither. The Filters dialog gained the Spaces
   shown (`SpaceFilterBar`, nothing chosen means every Space) and
-  Overview's rule (`ScheduledFilterBar`), so any header state can be
+  the scheduled-or-in-progress rule (`ScheduledFilterBar`), so any header state can be
   saved. The Dart class is `SavedView`, as Flutter already has a `View`.
 - **A board of several Spaces is one section per Space**
   (`BoardViewModel.boardSections`): a heading, then a `SwimlaneView` with

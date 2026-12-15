@@ -276,7 +276,7 @@ class BoardViewModel extends ViewModel {
   /// for every Space.
   Set<String> get selectedSpaceIds => _filters.spaceIds;
 
-  /// Overview's rule: only items in a Doing status or with dates show.
+  /// The scheduled-or-in-progress rule: only items in a Doing status or with dates show.
   bool get scheduledOrInProgressOnly => _filters.scheduledOrInProgressOnly;
 
   /// True once a load found no Space at all: there's nothing to show until
@@ -997,9 +997,41 @@ class BoardViewModel extends ViewModel {
     String? description,
     required String? parentId,
     required String statusId,
+  }) => _create(
+    title: title,
+    description: description,
+    spaceId: currentSpace!.id,
+    parentId: parentId,
+    statusId: statusId,
+  );
+
+  /// Creates [title] under the lane [laneId] in [statusId], from the "+" in
+  /// that lane's cell. The item joins the lane's Space, so this works on a
+  /// board showing several Spaces too. Returns whether it was created; a
+  /// failure is reported through [moveError], like [createWorkItem]'s.
+  Future<bool> createInLane({
+    required String laneId,
+    required String statusId,
+    required String title,
   }) async {
-    final scopeId = _breadcrumbs.last.id;
-    final spaceId = currentSpace!.id;
+    final spaceId = _laneSpaceIds[laneId];
+    if (spaceId == null) return false;
+    return _create(
+      title: title,
+      spaceId: spaceId,
+      parentId: laneId,
+      statusId: statusId,
+    );
+  }
+
+  Future<bool> _create({
+    required String title,
+    String? description,
+    required String spaceId,
+    required String? parentId,
+    required String statusId,
+  }) async {
+    final scopeGeneration = _scopeGeneration;
     try {
       await _repository.createWorkItem(
         title: title,
@@ -1011,15 +1043,36 @@ class BoardViewModel extends ViewModel {
     } on ApiException {
       _moveError = 'Could not create "$title". Try again.';
       notifyIfActive();
-      return;
+      return false;
     }
 
     // If the user navigated elsewhere while the create was in flight, that
     // navigation already loaded the scope they're now looking at.
-    if (!isDisposed &&
-        currentSpace?.id == spaceId &&
-        _breadcrumbs.last.id == scopeId) {
-      await refreshCurrentScope();
+    if (!isDisposed && scopeGeneration == _scopeGeneration) {
+      await _reloadInPlace();
+    }
+    return true;
+  }
+
+  /// Reloads the scope shown without entering the loading state, so the
+  /// board stays on screen (and a cell's add field stays open) while it
+  /// does. A failure keeps what's shown and is reported through
+  /// [moveError]; it's never the [retry] target.
+  Future<void> _reloadInPlace() async {
+    // Mid-navigation, that navigation's own load will show the new item.
+    if (_isLoading || _breadcrumbs.isEmpty) return;
+    final generation = ++_scopeGeneration;
+    final spaces = _shownSpaces;
+    try {
+      final asOf = _items.revision;
+      final boards = await _loadBoards(spaces, _breadcrumbs.last.id);
+      if (isDisposed || generation != _scopeGeneration) return;
+      _applyScope(spaces, boards, asOf);
+    } on ApiException {
+      if (isDisposed || generation != _scopeGeneration) return;
+      _moveError =
+          'Could not refresh the board. Check your connection and try again.';
+      notifyIfActive();
     }
   }
 
@@ -1075,7 +1128,7 @@ class BoardViewModel extends ViewModel {
   void setShowDone(bool showDone) =>
       _setFilters(_filters.withShowDone(showDone));
 
-  /// Turns Overview's rule on or off: only items in a Doing status or with
+  /// Turns the scheduled-or-in-progress rule on or off: only items in a Doing status or with
   /// dates.
   void setScheduledOrInProgressOnly(bool only) =>
       _setFilters(_filters.withScheduledOrInProgressOnly(only));

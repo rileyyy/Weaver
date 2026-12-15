@@ -582,7 +582,7 @@ void main() {
       expect(parameters['backlogOnly'], ['true']);
     });
 
-    test("asks for Overview's rule when told to", () async {
+    test('asks for the scheduled-or-in-progress rule when told to', () async {
       final parameters = await sentParameters(
         WorkItemQuery(
           spaceIds: {'space-home'},

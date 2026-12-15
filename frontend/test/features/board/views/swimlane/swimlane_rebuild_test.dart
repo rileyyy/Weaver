@@ -72,6 +72,7 @@ Widget _board(BoardViewModel viewModel) => MaterialApp(
           statuses: viewModel.visibleStatuses,
           swimlaneListenables: viewModel.swimlaneListenables,
           onCardDropped: (_, _, {beforeCardId}) async {},
+          onCardCreated: (_, _, _) async => true,
           onCardReparented: (_, _) async {},
           onCardDetailsOpened: (_) {},
           onSwimlaneLabelTapped: (_) {},

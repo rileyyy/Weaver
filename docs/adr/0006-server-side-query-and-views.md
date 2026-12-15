@@ -34,6 +34,11 @@ that leaves out Software.
   - Each user picks a default View.
   - **Overview** is built in: items in a Doing-category status or with
     dates in the window, across every Space, grouped by Space.
+    *Amended 2026-11-18:* Overview now shows every item, with old Done
+    items hidden. With the rule on, drilling in from Overview hid every
+    undated To Do and Done child, and nothing on screen said why. The
+    scheduled-or-in-progress rule stays as a query input a saved View can
+    turn on. See `.scratch/board-usability-feedback/`.
 
 ## Consequences
 

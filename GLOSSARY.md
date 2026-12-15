@@ -73,10 +73,10 @@ cards that move between status columns. It isn't a stored entity (the old
 Board entity was removed in ticket 11).
 
 **Overview**
-: The built-in View of all scheduled and in-progress work across every
-Space: every item in a Doing-category status or with dates in the window.
-It can't be changed or deleted, and it's the default View until a user
-picks another.
+: The built-in View of all work across every Space, with old Done items
+hidden. It can't be changed or deleted, and it's the default View until a
+user picks another. (Until 2026-11 it showed only items in a Doing-category
+status or with dates. That rule is now a filter a saved View can turn on.)
 
 **Agenda**
 : A list layout of dated work grouped by day, suited to phones: Overdue,
@@ -86,7 +86,8 @@ day it's on from today on.
 
 **Backlog**
 : Every work item that isn't Done and has no dates. Time-framed layouts
-don't show Backlog items. It has its own tab, grouped by parent.
+don't show Backlog items. Its tab, grouped by parent, is hidden for now
+(the Hierarchy shows the same items); agents still query it over MCP.
 
 **When**
 : An optional free-text phrase on a work item ("before the Christmas market",
