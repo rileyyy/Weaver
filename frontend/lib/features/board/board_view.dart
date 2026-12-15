@@ -5,12 +5,15 @@ import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/theme/app_theme.dart';
 import 'package:weaver/features/board/agenda_view_model.dart';
 import 'package:weaver/features/board/board_view_model.dart';
+import 'package:weaver/features/board/data/last_shown_tracker.dart';
 import 'package:weaver/features/board/models/board_section.dart';
+import 'package:weaver/features/board/models/last_shown.dart';
 import 'package:weaver/features/board/models/saved_view.dart';
 import 'package:weaver/features/board/models/view_layout.dart';
 import 'package:weaver/features/board/models/work_item_card.dart';
 import 'package:weaver/features/board/repeating_items_view_model.dart';
 import 'package:weaver/features/board/saved_views_view_model.dart';
+import 'package:weaver/features/board/state/launch_tab.dart';
 import 'package:weaver/features/board/trash_view_model.dart';
 import 'package:weaver/features/board/views/agenda/agenda_view.dart';
 import 'package:weaver/features/board/views/board_breakpoints.dart';
@@ -62,6 +65,11 @@ class _BoardViewState extends State<BoardView>
   final TrashViewModel _trashViewModel = getIt<TrashViewModel>();
   final AgendaViewModel _agendaViewModel = getIt<AgendaViewModel>();
   final SavedViewsViewModel _savedViews = getIt<SavedViewsViewModel>();
+  final LastShownTracker _lastShown = getIt<LastShownTracker>();
+
+  /// Set once the launch View and tab show, so the tab the board starts on
+  /// before then isn't remembered as the user's.
+  bool _launched = false;
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   late final TabController _tabController = TabController(
@@ -118,19 +126,29 @@ class _BoardViewState extends State<BoardView>
   void initState() {
     super.initState();
     unawaited(_load());
-    _viewModel.addListener(_showMoveErrorIfAny);
+    _viewModel
+      ..addListener(_showMoveErrorIfAny)
+      ..addListener(_rememberWhatShows);
     _savedViews.addListener(_showViewErrorIfAny);
     _tabController.addListener(_onTabChanged);
   }
 
-  /// Opens the user's default View, in its layout.
+  /// Opens where the user left off on this device, or their default View
+  /// when that's gone or nothing was remembered.
   Future<void> _load() async {
-    await (_viewModel.load(), _savedViews.load()).wait;
+    final remembered = await _lastShown.recall();
+    await (
+      _viewModel.load(preferredViewId: remembered?.viewId),
+      _savedViews.load(),
+    ).wait;
     if (!mounted) return;
+    if (_viewModel.defaultViewId case final id?) _savedViews.knowDefault(id);
+    _searchController.text = _viewModel.searchQuery;
     if (_viewModel.currentView case final view?) {
-      _savedViews.knowDefault(view.id);
+      _tabController.index = launchTab(remembered, view).index;
     }
-    _showOpenView();
+    _launched = true;
+    _rememberWhatShows();
   }
 
   /// After a View opens: the search box shows its text and its layout's
@@ -138,15 +156,18 @@ class _BoardViewState extends State<BoardView>
   void _showOpenView() {
     _searchController.text = _viewModel.searchQuery;
     if (_viewModel.currentView case final view?) {
-      _tabController.index = BoardTab.showing(_layoutToOpen(view)).index;
+      _tabController.index = BoardTab.showing(view.definition.layout).index;
     }
   }
 
-  /// [view]'s layout, except that Overview, whose layout can't be changed,
-  /// opens as the Agenda on a phone, where a board's columns don't fit.
-  ViewLayout _layoutToOpen(SavedView view) {
-    final isPhone = MediaQuery.sizeOf(context).width < narrowLayoutBreakpoint;
-    return view.builtIn && isPhone ? ViewLayout.agenda : view.definition.layout;
+  void _rememberWhatShows() {
+    final view = _viewModel.currentView;
+    if (!_launched || view == null) return;
+    unawaited(
+      _lastShown.remember(
+        LastShown(viewId: view.id, tab: BoardTab.values[_tabController.index]),
+      ),
+    );
   }
 
   Future<void> _openView(SavedView view) async {
@@ -234,6 +255,7 @@ class _BoardViewState extends State<BoardView>
   void dispose() {
     _viewModel
       ..removeListener(_showMoveErrorIfAny)
+      ..removeListener(_rememberWhatShows)
       ..dispose();
     _repeatingViewModel.dispose();
     _trashViewModel.dispose();
@@ -268,6 +290,7 @@ class _BoardViewState extends State<BoardView>
     // Reloaded on every visit: schedules can change, and items be deleted,
     // from any detail dialog.
     if (!_tabController.indexIsChanging) {
+      _rememberWhatShows();
       if (_tabController.index == BoardTab.repeating.index) {
         unawaited(_repeatingViewModel.load());
       }

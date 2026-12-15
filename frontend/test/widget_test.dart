@@ -9,8 +9,10 @@ import 'package:weaver/features/auth/data/secure_token_store.dart';
 import 'package:weaver/features/auth/models/auth_session.dart';
 import 'package:weaver/features/board/data/board_repository.dart';
 import 'package:weaver/features/board/data/calendar_repository.dart';
+import 'package:weaver/features/board/data/last_shown_store.dart';
 import 'package:weaver/features/board/data/view_repository.dart';
 import 'package:weaver/features/board/models/board_data.dart';
+import 'package:weaver/features/board/models/last_shown.dart';
 import 'package:weaver/features/board/models/saved_view.dart';
 import 'package:weaver/features/board/models/swimlane_items.dart';
 import 'package:weaver/features/board/models/view_definition.dart';
@@ -31,6 +33,7 @@ import 'package:weaver/shared/recurrence/data/recurrence_repository.dart';
 import 'core/network/fakes/in_memory_server_origin_store.dart';
 import 'features/board/fakes/fake_calendar_repository.dart';
 import 'features/board/fakes/fake_view_repository.dart';
+import 'features/board/fakes/in_memory_last_shown_store.dart';
 import 'shared/fakes/work_items.dart';
 import 'shared/recurrence/fake_recurrence_repository.dart';
 
@@ -164,11 +167,19 @@ const _overview = SavedView(
   definition: ViewDefinition(name: 'Overview'),
 );
 
-Future<void> _openOverviewByDefault() async {
+Future<void> _openByDefault(SavedView view) async {
   await getIt.unregister<ViewRepository>();
   getIt.registerLazySingleton<ViewRepository>(
-    () => FakeViewRepository(defaultView: _overview),
+    () => FakeViewRepository(defaultView: view, views: [view, _hierarchyView]),
   );
+}
+
+/// The app opened again on the same device: the stores and the session
+/// outlive it, as they would on disk.
+Future<void> _relaunch(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(const WeaverApp());
+  await tester.pumpAndSettle();
 }
 
 Future<void> _showSeveralSpaces() async {
@@ -206,6 +217,8 @@ void main() {
       ..registerLazySingleton<ServerOriginStore>(
         () => InMemoryServerOriginStore('https://weaver.test'),
       )
+      ..unregister<LastShownStore>()
+      ..registerLazySingleton<LastShownStore>(InMemoryLastShownStore.new)
       ..unregister<CalendarRepository>()
       ..registerLazySingleton<CalendarRepository>(FakeCalendarRepository.new)
       ..unregister<RecurrenceRepository>()
@@ -322,31 +335,76 @@ void main() {
     expect(find.text('Designs'), findsWidgets);
   });
 
-  testWidgets('Overview opens as the Agenda on a phone', (
+  testWidgets('the first open on a phone shows Overview in Swim Lanes', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await _openOverviewByDefault();
+    await _openByDefault(_overview);
 
     await tester.pumpWidget(const WeaverApp());
     await tester.pumpAndSettle();
 
-    expect(_shownTab(tester), BoardTab.agenda.index);
+    expect(_shownTab(tester), BoardTab.swimLanes.index);
   });
 
-  testWidgets('Overview opens in its own layout on a wide screen', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the first open shows Swim Lanes whatever the default View '
+      'layout', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await _openOverviewByDefault();
+    await _openByDefault(_hierarchyView);
 
     await tester.pumpWidget(const WeaverApp());
     await tester.pumpAndSettle();
 
+    expect(find.text('Tree of things'), findsWidgets);
+    expect(_shownTab(tester), BoardTab.swimLanes.index);
+  });
+
+  testWidgets('the app reopens on the View and tab last shown', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Views'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tree of things'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tab, 'Agenda'));
+    await tester.pumpAndSettle();
+
+    await _relaunch(tester);
+
+    expect(find.text('Tree of things'), findsWidgets);
+    expect(_shownTab(tester), BoardTab.agenda.index);
+  });
+
+  testWidgets('a remembered View that is gone opens the default View', (
+    WidgetTester tester,
+  ) async {
+    (getIt<LastShownStore>() as InMemoryLastShownStore).byUser['user-1'] =
+        const LastShown(viewId: 'deleted', tab: BoardTab.hierarchy);
+
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Everything'), findsWidgets);
+    expect(find.text('Tree of things'), findsNothing);
+    expect(_shownTab(tester), BoardTab.hierarchy.index);
+  });
+
+  testWidgets("another user on the device doesn't open where one left off", (
+    WidgetTester tester,
+  ) async {
+    (getIt<LastShownStore>() as InMemoryLastShownStore).byUser['someone'] =
+        const LastShown(viewId: 'tree', tab: BoardTab.agenda);
+
+    await tester.pumpWidget(const WeaverApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Everything'), findsWidgets);
     expect(_shownTab(tester), BoardTab.swimLanes.index);
   });
 
