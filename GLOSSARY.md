@@ -136,6 +136,15 @@ conflict.
 which field, and the old and new value. It outlives a deleted item. Every
 new field or operation on work items must record history too.
 
+**Audit log**
+: The append-only record of what admins changed: accounts, agents' API
+keys, Spaces, statuses, priorities, Types, custom fields, server settings
+and run undos. Each entry says who, when, the action, its target and what
+changed, but never a password or key. Only admins can read it. See
+ADR-0011.
+_Avoid:_ history, for these. History is about work items (and a Space's
+own changes).
+
 **Changes since T**
 : The work items whose history has entries at or after a moment T, each
 with those entries. Deleted items are included and marked. It's how an

@@ -33,6 +33,20 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-22 — Admin audit log
+
+`feature/admin-audit-log` ([ADR-0011](docs/adr/0011-admin-audit-log.md)).
+
+- **Every admin change is recorded**: who, when, the action, its target and
+  what changed, saved with the change so a refused or failed one leaves
+  nothing. Covers accounts, agents and their API keys, Spaces, statuses,
+  priorities, Types, custom fields, server settings and run undos.
+  Passwords and keys are never recorded.
+- **An Audit log tab on the Admin page** lists it newest first, each entry
+  expanding to its details, and narrows to one admin or one action.
+- **`GET /api/admin/audit-log`**, admins only, paged, with `actorId` and
+  `action` filters. Nothing can change or remove an entry.
+
 ## 2026-12-15 — App feedback, continued
 
 Tickets 01–07 of
