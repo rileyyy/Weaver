@@ -22,11 +22,16 @@ import 'package:weaver/core/theme/appearance_store.dart' as _i996;
 import 'package:weaver/core/theme/appearance_view_model.dart' as _i703;
 import 'package:weaver/core/theme/flutter_secure_appearance_store.dart'
     as _i880;
+import 'package:weaver/features/admin/admin_audit_log_view_model.dart' as _i841;
 import 'package:weaver/features/admin/agent_admin_view_model.dart' as _i588;
 import 'package:weaver/features/admin/agent_keys_view_model.dart' as _i841;
 import 'package:weaver/features/admin/custom_field_admin_view_model.dart'
     as _i285;
+import 'package:weaver/features/admin/data/admin_audit_log_repository.dart'
+    as _i623;
 import 'package:weaver/features/admin/data/agent_admin_repository.dart' as _i6;
+import 'package:weaver/features/admin/data/api_admin_audit_log_repository.dart'
+    as _i720;
 import 'package:weaver/features/admin/data/api_agent_admin_repository.dart'
     as _i705;
 import 'package:weaver/features/admin/data/api_custom_field_admin_repository.dart'
@@ -237,6 +242,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i202.ApiEndpoint>(),
       ),
     );
+    gh.lazySingleton<_i623.AdminAuditLogRepository>(
+      () => _i720.ApiAdminAuditLogRepository(
+        gh<_i519.Client>(),
+        gh<_i202.ApiEndpoint>(),
+      ),
+    );
     gh.lazySingleton<_i522.ViewRepository>(
       () =>
           _i518.ApiViewRepository(gh<_i519.Client>(), gh<_i202.ApiEndpoint>()),
@@ -354,6 +365,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i447.SpaceAdminRepository>(),
         spaceId,
       ),
+    );
+    gh.factory<_i841.AdminAuditLogViewModel>(
+      () => _i841.AdminAuditLogViewModel(gh<_i623.AdminAuditLogRepository>()),
     );
     gh.factory<_i314.BoardViewModel>(
       () => _i314.BoardViewModel(

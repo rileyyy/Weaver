@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weaver/core/di/injection.dart';
+import 'package:weaver/features/admin/admin_audit_log_view_model.dart';
 import 'package:weaver/features/admin/admin_view.dart';
 import 'package:weaver/features/admin/agent_admin_view_model.dart';
 import 'package:weaver/features/admin/lookup_admin_view_model.dart';
@@ -14,6 +15,7 @@ import 'package:weaver/features/admin/user_admin_view_model.dart';
 import 'package:weaver/shared/data/current_user.dart';
 import 'package:weaver/shared/models/space.dart';
 
+import '../fakes/fake_admin_audit_log_repository.dart';
 import '../fakes/fake_agent_admin_repository.dart';
 import '../fakes/fake_lookup_admin_repository.dart';
 import '../fakes/fake_run_report_repository.dart';
@@ -65,6 +67,13 @@ void main() {
         ),
       )
       ..registerFactory(
+        () => AdminAuditLogViewModel(
+          FakeAdminAuditLogRepository([
+            auditEntry(1, action: 'space.created', targetName: 'Garden'),
+          ]),
+        ),
+      )
+      ..registerFactory(
         () => ServerSettingsAdminViewModel(
           FakeServerSettingsAdminRepository(timeZoneId: 'Europe/Berlin'),
         ),
@@ -88,6 +97,7 @@ void main() {
       'Agents',
       'Runs',
       'Server',
+      'Audit log',
     ]) {
       expect(find.widgetWithText(Tab, tab), findsOneWidget);
     }
@@ -121,5 +131,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Europe/Berlin'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(Tab, 'Audit log'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Created Space: Garden'), findsOneWidget);
   });
 }

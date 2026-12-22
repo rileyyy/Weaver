@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:weaver/core/di/injection.dart';
+import 'package:weaver/features/admin/admin_audit_log_view_model.dart';
 import 'package:weaver/features/admin/agent_admin_view_model.dart';
 import 'package:weaver/features/admin/lookup_admin_view_model.dart';
 import 'package:weaver/features/admin/models/lookup_kind.dart';
@@ -11,6 +12,7 @@ import 'package:weaver/features/admin/space_admin_view_model.dart';
 import 'package:weaver/features/admin/status_admin_view_model.dart';
 import 'package:weaver/features/admin/user_admin_view_model.dart';
 import 'package:weaver/features/admin/views/agents_tab.dart';
+import 'package:weaver/features/admin/views/audit_log_tab.dart';
 import 'package:weaver/features/admin/views/lookup_tab.dart';
 import 'package:weaver/features/admin/views/runs_tab.dart';
 import 'package:weaver/features/admin/views/server_tab.dart';
@@ -23,8 +25,8 @@ Future<void> showAdminPage(BuildContext context) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => const AdminView()));
 
-/// Spaces, statuses, priorities, Types, users, agents, agent runs and
-/// server-wide settings, one tab each. Only offered to admins; the server refuses every change from
+/// Spaces, statuses, priorities, Types, users, agents, agent runs,
+/// server-wide settings and the audit log, one tab each. Only offered to admins; the server refuses every change from
 /// anyone else.
 class AdminView extends StatefulWidget {
   const AdminView({super.key});
@@ -47,6 +49,7 @@ class _AdminViewState extends State<AdminView> {
   final RunReportsViewModel _runs = getIt<RunReportsViewModel>();
   final ServerSettingsAdminViewModel _server =
       getIt<ServerSettingsAdminViewModel>();
+  final AdminAuditLogViewModel _auditLog = getIt<AdminAuditLogViewModel>();
 
   @override
   void initState() {
@@ -79,13 +82,14 @@ class _AdminViewState extends State<AdminView> {
     _agents.dispose();
     _runs.dispose();
     _server.dispose();
+    _auditLog.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 8,
+      length: 9,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Admin'),
@@ -101,6 +105,7 @@ class _AdminViewState extends State<AdminView> {
               Tab(text: 'Agents'),
               Tab(text: 'Runs'),
               Tab(text: 'Server'),
+              Tab(text: 'Audit log'),
             ],
           ),
         ),
@@ -114,6 +119,7 @@ class _AdminViewState extends State<AdminView> {
             AgentsTab(viewModel: _agents),
             RunsTab(viewModel: _runs),
             ServerTab(viewModel: _server),
+            AuditLogTab(viewModel: _auditLog),
           ],
         ),
       ),
