@@ -1,10 +1,16 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/data/board_repository.dart';
 import 'package:weaver/features/board/models/board_data.dart';
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column.dart';
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths.dart';
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths_view_model.dart';
 import 'package:weaver/features/board/views/hierarchy/hierarchy_layout.dart';
 import 'package:weaver/features/board/views/hierarchy/hierarchy_view.dart';
+import 'package:weaver/features/board/views/hierarchy/widgets/header_cell.dart';
+import 'package:weaver/features/board/views/hierarchy/widgets/resize_handle.dart';
 import 'package:weaver/shared/data/work_item_store.dart';
 import 'package:weaver/shared/models/custom_field.dart';
 import 'package:weaver/shared/models/custom_field_kind.dart';
@@ -16,6 +22,7 @@ import 'package:weaver/shared/models/work_item_status.dart';
 import 'package:weaver/shared/models/work_item_type.dart';
 
 import '../../../../features/board/fakes/fake_view_repository.dart';
+import '../../../../features/board/fakes/in_memory_hierarchy_column_widths_store.dart';
 import '../../../../shared/fakes/work_items.dart';
 
 const _projectColor = Color(0xFFD81B60);
@@ -96,10 +103,20 @@ class _HierarchyOnlyRepository implements BoardRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+HierarchyColumnWidthsViewModel _columnWidths([
+  InMemoryHierarchyColumnWidthsStore? store,
+]) => HierarchyColumnWidthsViewModel(
+  store ?? InMemoryHierarchyColumnWidthsStore(),
+);
+
+double _headerWidth(WidgetTester tester, String label) =>
+    tester.widget<HeaderCell>(find.widgetWithText(HeaderCell, label)).width;
+
 Future<void> _pumpHierarchy(
   WidgetTester tester,
   _HierarchyOnlyRepository repository, {
   void Function(Space space)? onSpaceTapped,
+  HierarchyColumnWidthsViewModel? columnWidths,
 }) async {
   tester.view.physicalSize = const Size(1600, 800);
   tester.view.devicePixelRatio = 1;
@@ -116,6 +133,7 @@ Future<void> _pumpHierarchy(
       home: Scaffold(
         body: HierarchyView(
           viewModel: viewModel,
+          columnWidths: columnWidths ?? _columnWidths(),
           onItemOpened: (_) {},
           onAssignRequested: (_, _) {},
           onAddTagsRequested: (_, _) {},
@@ -201,6 +219,7 @@ void main() {
         home: Scaffold(
           body: HierarchyView(
             viewModel: viewModel,
+            columnWidths: _columnWidths(),
             onItemOpened: (_) {},
             onAssignRequested: (_, _) {},
             onAddTagsRequested: (_, _) {},
@@ -238,6 +257,7 @@ void main() {
         home: Scaffold(
           body: HierarchyView(
             viewModel: viewModel,
+            columnWidths: _columnWidths(),
             onItemOpened: (_) {},
             onAssignRequested: (_, _) {},
             onAddTagsRequested: (_, _) {},
@@ -278,6 +298,7 @@ void main() {
           home: Scaffold(
             body: HierarchyView(
               viewModel: viewModel,
+              columnWidths: _columnWidths(),
               onItemOpened: (_) {},
               onAssignRequested: (_, _) {},
               onAddTagsRequested: (_, _) {},
@@ -307,4 +328,49 @@ void main() {
       expect(statusXs.first, statusXs.last);
     },
   );
+
+  testWidgets('column widths stored on the device are used', (tester) async {
+    final store = InMemoryHierarchyColumnWidthsStore(
+      HierarchyColumnWidths().resized(HierarchyColumn.title, 100),
+    );
+
+    await _pumpHierarchy(
+      tester,
+      _HierarchyOnlyRepository(),
+      columnWidths: _columnWidths(store),
+    );
+    await tester.pump();
+
+    expect(_headerWidth(tester, 'Title'), 380);
+    expect(_headerWidth(tester, 'Status'), HierarchyColumn.status.defaultWidth);
+  });
+
+  testWidgets('a resize is stored once, when the drag ends', (tester) async {
+    final store = InMemoryHierarchyColumnWidthsStore();
+    await _pumpHierarchy(
+      tester,
+      _HierarchyOnlyRepository(),
+      columnWidths: _columnWidths(store),
+    );
+
+    // The second handle sits after the Title column.
+    final handle = find.byType(ResizeHandle).at(1);
+    final gesture = await tester.startGesture(
+      tester.getCenter(handle),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 5; i++) {
+      await gesture.moveBy(const Offset(20, 0));
+      await tester.pump();
+    }
+    expect(store.writes, 0, reason: 'nothing is stored mid-drag');
+
+    await gesture.up();
+    await tester.pump();
+
+    final width = _headerWidth(tester, 'Title');
+    expect(width, greaterThan(HierarchyColumn.title.defaultWidth));
+    expect(store.writes, 1);
+    expect(store.stored[HierarchyColumn.title], width);
+  });
 }

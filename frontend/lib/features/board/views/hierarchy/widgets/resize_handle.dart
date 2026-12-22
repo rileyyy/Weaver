@@ -8,9 +8,17 @@ import 'package:weaver/features/board/views/hierarchy/hierarchy_layout.dart';
 class ResizeHandle extends StatelessWidget {
   static const double width = hierarchyResizeHandleWidth;
 
-  const ResizeHandle({super.key, required this.onDrag});
+  const ResizeHandle({
+    super.key,
+    required this.onDrag,
+    required this.onDragEnd,
+  });
 
   final ValueChanged<double> onDrag;
+
+  /// Called once the drag finishes or is cancelled, so the result can be
+  /// saved once rather than on every move.
+  final VoidCallback onDragEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +27,8 @@ class ResizeHandle extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onHorizontalDragUpdate: (details) => onDrag(details.delta.dx),
+        onHorizontalDragEnd: (_) => onDragEnd(),
+        onHorizontalDragCancel: onDragEnd,
         child: SizedBox(
           width: width,
           child: Center(

@@ -104,12 +104,13 @@ These were open until the design review recorded in
 
 ## Views
 
-### Hierarchy column layout isn't persisted
-- **Today:** column widths (Number, Title, Status, Assigned To) are
-  resizable by dragging header dividers, and lanes and tree nodes can be
-  collapsed, but all of it resets on reload.
-- **To decide:** whether layout should persist per user (locally or
-  server-side), possibly as part of a saved View.
+### Hierarchy layout is only partly persisted
+- **Today:** column widths are remembered per device, one set for every
+  Space and View, but collapsed lanes and tree nodes still reset on
+  reload. There's no way to reset widths short of dragging them back.
+- **To decide:** whether collapse state should persist, whether widths
+  should follow the user across devices or belong to a saved View, and
+  whether a "reset column widths" action is worth adding.
 
 ### Roadmap quarter/year precision
 - **Today:** Quarter and Year zoom levels use approximate 7- and 30-day

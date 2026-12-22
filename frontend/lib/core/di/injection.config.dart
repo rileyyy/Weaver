@@ -90,8 +90,12 @@ import 'package:weaver/features/board/data/backlog_repository_module.dart'
     as _i61;
 import 'package:weaver/features/board/data/board_repository.dart' as _i522;
 import 'package:weaver/features/board/data/calendar_repository.dart' as _i35;
+import 'package:weaver/features/board/data/flutter_secure_hierarchy_column_widths_store.dart'
+    as _i923;
 import 'package:weaver/features/board/data/flutter_secure_last_shown_store.dart'
     as _i516;
+import 'package:weaver/features/board/data/hierarchy_column_widths_store.dart'
+    as _i957;
 import 'package:weaver/features/board/data/last_shown_store.dart' as _i18;
 import 'package:weaver/features/board/data/last_shown_tracker.dart' as _i1051;
 import 'package:weaver/features/board/data/trash_repository.dart' as _i1009;
@@ -99,6 +103,8 @@ import 'package:weaver/features/board/data/view_repository.dart' as _i522;
 import 'package:weaver/features/board/repeating_items_view_model.dart' as _i87;
 import 'package:weaver/features/board/saved_views_view_model.dart' as _i726;
 import 'package:weaver/features/board/trash_view_model.dart' as _i773;
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths_view_model.dart'
+    as _i835;
 import 'package:weaver/features/work_item_detail/data/api_space_move_repository.dart'
     as _i758;
 import 'package:weaver/features/work_item_detail/data/api_work_item_attachment_repository.dart'
@@ -174,6 +180,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i18.LastShownStore>(
       () => _i516.FlutterSecureLastShownStore(),
     );
+    gh.lazySingleton<_i957.HierarchyColumnWidthsStore>(
+      () => _i923.FlutterSecureHierarchyColumnWidthsStore(),
+    );
     gh.lazySingleton<_i519.Client>(
       () => networkModule.rawHttpClient,
       instanceName: 'rawHttpClient',
@@ -192,6 +201,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i202.ApiEndpoint>(
       () => networkModule.apiEndpoint(gh<_i577.ServerSettings>()),
+    );
+    gh.lazySingleton<_i835.HierarchyColumnWidthsViewModel>(
+      () => _i835.HierarchyColumnWidthsViewModel(
+        gh<_i957.HierarchyColumnWidthsStore>(),
+      ),
     );
     gh.lazySingleton<_i703.AppearanceViewModel>(
       () => _i703.AppearanceViewModel(gh<_i996.AppearanceStore>()),
