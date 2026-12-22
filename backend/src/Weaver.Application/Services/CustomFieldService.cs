@@ -17,6 +17,23 @@ public class CustomFieldService(IWeaverDbContext db, IAdminAuthorizer admins, IC
 
     protected override string Kind => "Field";
 
+    protected override LookupAuditActions AuditActions => LookupAuditActions.CustomField;
+
+    protected override object AuditStateOf(CustomFieldDefinition value) => new
+    {
+        value.Name,
+        value.Kind,
+        Options = value.Options.Select(o => o.Name).ToList(),
+        value.RollsUp,
+        value.TypeId,
+    };
+
+    private protected override async Task<AdminAuditTarget> AuditScopeOfAsync(CustomFieldDefinition value, CancellationToken ct)
+    {
+        var type = await Db.WorkItemTypes.AsNoTracking().SingleAsync(t => t.Id == value.TypeId, ct);
+        return new AdminAuditTarget(AdminAuditTargetType.Type, type.Id, type.Name);
+    }
+
     public Task<IReadOnlyList<CustomFieldDefinition>> GetAllAsync(Guid typeId, CancellationToken ct = default) =>
         ListAsync(InType(typeId), ct);
 

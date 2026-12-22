@@ -50,6 +50,8 @@ public class WeaverDbContext(DbContextOptions<WeaverDbContext> options) : DbCont
 
     public DbSet<WorkItemHistoryEntry> WorkItemHistory => Set<WorkItemHistoryEntry>();
 
+    public DbSet<AdminAuditEntry> AdminAuditLog => Set<AdminAuditEntry>();
+
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
         Database.BeginTransactionAsync(cancellationToken);
 
@@ -92,6 +94,7 @@ public class WeaverDbContext(DbContextOptions<WeaverDbContext> options) : DbCont
     {
         modelBuilder.ApplyConfiguration(new SpaceConfiguration());
         modelBuilder.ApplyConfiguration(new SpaceHistoryEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new AdminAuditEntryConfiguration());
         modelBuilder.ApplyConfiguration(new ViewConfiguration());
         modelBuilder.ApplyConfiguration(new DefaultViewConfiguration());
         modelBuilder.ApplyConfiguration(new WorkItemConfiguration());

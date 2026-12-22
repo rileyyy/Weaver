@@ -22,10 +22,11 @@ public class RunUndoService(
     private readonly IWorkItemLinkService _links = links;
     private readonly IWorkItemUrlLinkService _urlLinks = urlLinks;
     private readonly IWorkItemTrashService _trash = trash;
+    private readonly AdminAuditRecorder _audit = new AdminAuditRecorder(db);
 
     public async Task<RunUndoResult> UndoAsync(RunKey run, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(_caller.Current.AccountId, ct);
+        var admin = await _admins.EnsureAdminAsync(_caller.Current.AccountId, ct);
 
         var runEntries = await _db.WorkItemHistory
             .AsNoTracking()
@@ -48,10 +49,30 @@ public class RunUndoService(
         await using (var transaction = await _db.BeginTransactionAsync(ct))
         {
             await operation.RunAsync(ct);
+            await RecordAuditAsync(admin, run, operation.Outcomes, ct);
+            await _db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
 
         return new RunUndoResult(await NameAsync(operation.Outcomes, ct));
+    }
+
+    private async Task RecordAuditAsync(
+        AdminActor admin,
+        RunKey run,
+        IReadOnlyList<RunEntryOutcome> outcomes,
+        CancellationToken ct)
+    {
+        var agentName = await _db.Users.Where(u => u.Id == run.AccountId).Select(u => u.Username).FirstOrDefaultAsync(ct);
+        var outcomeCounts = outcomes
+            .GroupBy(o => o.Result)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString(), g => g.Count());
+        _audit.Record(
+            admin,
+            AdminAuditAction.RunUndone,
+            new AdminAuditTarget(AdminAuditTargetType.Run, run.AccountId, run.RunId),
+            new { AgentName = agentName, run.ApiKeyId, run.RunId, Outcomes = outcomeCounts });
     }
 
     /// <summary>

@@ -11,6 +11,10 @@ public class WorkItemTypeService(IWeaverDbContext db, IAdminAuthorizer admins, I
 
     protected override string Kind => "Type";
 
+    protected override LookupAuditActions AuditActions => LookupAuditActions.Type;
+
+    protected override object AuditStateOf(WorkItemType value) => new { value.Name, value.Color, value.SpaceId };
+
     public Task<WorkItemType> CreateAsync(
         Guid actorUserId,
         Guid spaceId,

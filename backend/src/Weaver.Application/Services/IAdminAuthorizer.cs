@@ -8,5 +8,6 @@ namespace Weaver.Application.Services;
 /// </summary>
 public interface IAdminAuthorizer
 {
-    Task EnsureAdminAsync(Guid userId, CancellationToken ct = default);
+    /// <returns>The admin, for an audit log entry (ADR-0011); reads may ignore it.</returns>
+    Task<AdminActor> EnsureAdminAsync(Guid userId, CancellationToken ct = default);
 }

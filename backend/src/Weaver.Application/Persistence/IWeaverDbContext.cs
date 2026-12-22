@@ -55,6 +55,9 @@ public interface IWeaverDbContext
     /// <summary>Append-only: services add entries and never update or remove them.</summary>
     DbSet<WorkItemHistoryEntry> WorkItemHistory { get; }
 
+    /// <summary>Append-only: services add entries through <c>AdminAuditRecorder</c> and never update or remove them.</summary>
+    DbSet<AdminAuditEntry> AdminAuditLog { get; }
+
     /// <summary>Lets a long-running job discard a failed unit of work and carry on.</summary>
     ChangeTracker ChangeTracker { get; }
 
