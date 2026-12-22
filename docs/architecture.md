@@ -872,7 +872,7 @@ A View is a stored instance of the work-item query plus a layout
   (`User.RecordFailedLogin`). An expired lockout starts a fresh count, so
   the first mistake afterwards doesn't re-lock immediately.
 - **Auth endpoints are rate-limited per client IP** (`login`, `refresh`,
-  `logout`): 30 requests a minute by default, configurable under
+  `logout`, `password`): 30 requests a minute by default, configurable under
   `RateLimiting:Auth`, answered with 429, a `Retry-After` header and a
   problem-details message the login screen shows. The limit is generous
   enough for a team behind one NAT; the per-account lockout is what stops
@@ -911,6 +911,16 @@ A View is a stored instance of the work-item query plus a layout
 - **Expired refresh tokens are purged per user whenever new ones are
   issued**, instead of by a background job. Revoked but unexpired tokens
   are kept, because reuse detection needs them.
+- **Changing your own password** (`POST /api/auth/password`, signed in,
+  humans only) checks the current password against the same lockout as
+  login, but a wrong one is a 400 (`CurrentPasswordRejectedException`),
+  not login's 401: the request's token is valid, and the client signs out
+  on any 401. Success revokes every refresh token of the account and
+  returns a fresh token pair, which the client stores in place of its own.
+  An access token doesn't record which refresh token it came with, so the
+  caller's own session can't be singled out to keep; replacing it costs
+  nothing. Other devices' access tokens live out their 15 minutes, as
+  after a reset.
 - **CORS** allows only `Cors:AllowedOrigins`, with no default, so a
   deployment that forgets it allows no cross-origin calls rather than all
   of them. The web app is served same-origin with the API (nginx proxies

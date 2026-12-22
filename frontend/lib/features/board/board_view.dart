@@ -5,6 +5,8 @@ import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/theme/app_theme.dart';
 import 'package:weaver/core/theme/appearance_dialog.dart';
 import 'package:weaver/core/theme/appearance_view_model.dart';
+import 'package:weaver/features/account/change_password_dialog.dart';
+import 'package:weaver/features/account/change_password_view_model.dart';
 import 'package:weaver/features/board/agenda_view_model.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/data/last_shown_tracker.dart';
@@ -25,6 +27,7 @@ import 'package:weaver/features/board/views/header/widgets/filters_dialog.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu.dart';
 import 'package:weaver/features/board/views/header/widgets/view_menu_action.dart';
 import 'package:weaver/features/board/views/header/widgets/view_name_dialog.dart';
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths_view_model.dart';
 import 'package:weaver/features/board/views/hierarchy/hierarchy_view.dart';
 import 'package:weaver/features/board/views/repeating/repeating_view.dart';
 import 'package:weaver/features/board/views/roadmap/roadmap_view.dart';
@@ -68,6 +71,8 @@ class _BoardViewState extends State<BoardView>
   final AgendaViewModel _agendaViewModel = getIt<AgendaViewModel>();
   final SavedViewsViewModel _savedViews = getIt<SavedViewsViewModel>();
   final LastShownTracker _lastShown = getIt<LastShownTracker>();
+  final HierarchyColumnWidthsViewModel _hierarchyColumnWidths =
+      getIt<HierarchyColumnWidthsViewModel>();
 
   /// Set once the launch View and tab show, so the tab the board starts on
   /// before then isn't remembered as the user's.
@@ -347,6 +352,15 @@ class _BoardViewState extends State<BoardView>
     if (changed) _refreshAfterDetailEdits();
   }
 
+  Future<void> _openChangePassword() async {
+    final viewModel = getIt<ChangePasswordViewModel>();
+    try {
+      await showChangePasswordDialog(context, viewModel);
+    } finally {
+      viewModel.dispose();
+    }
+  }
+
   /// Admins can rename or delete statuses and change accounts, none of which
   /// goes through [BoardViewModel], so everything shown is reloaded after.
   Future<void> _openAdmin(AdminPageOpener openAdmin) async {
@@ -496,6 +510,7 @@ class _BoardViewState extends State<BoardView>
                         getIt<AppearanceViewModel>(),
                       ),
                     ),
+                    onChangePassword: () => unawaited(_openChangePassword()),
                   ),
                   Expanded(
                     // The header already keeps clear of the top inset.
@@ -529,6 +544,7 @@ class _BoardViewState extends State<BoardView>
                             listenable: _viewModel.itemChanges,
                             builder: (context, _) => HierarchyView(
                               viewModel: _viewModel,
+                              columnWidths: _hierarchyColumnWidths,
                               onItemOpened: _openDetailsById,
                               onAssignRequested: _openAssignDialog,
                               onAddTagsRequested: _openAddTagsDialog,

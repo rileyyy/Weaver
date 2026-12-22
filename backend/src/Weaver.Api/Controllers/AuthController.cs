@@ -46,6 +46,20 @@ public class AuthController(IAuthService auth) : ControllerBase
     }
 
     /// <summary>
+    /// Changes the signed-in user's own password. Every existing session is signed out, so the
+    /// response carries a fresh token pair for the caller to replace theirs with. Authenticated
+    /// through the app-wide fallback policy, as <see cref="Me"/> is.
+    /// </summary>
+    [HttpPost("password")]
+    [EnableRateLimiting(AuthRateLimiting.PolicyName)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<AuthResponse>> ChangePassword(ChangePasswordRequest request)
+    {
+        var result = await _auth.ChangePasswordAsync(User.GetUserId(), request.CurrentPassword, request.NewPassword);
+        return Ok(AuthResponse.FromResult(result));
+    }
+
+    /// <summary>
     /// The currently authenticated user, resolved from the access token —
     /// lets a client confirm a cached/refreshed token is still valid and
     /// know who it belongs to without decoding the JWT itself. Relies on

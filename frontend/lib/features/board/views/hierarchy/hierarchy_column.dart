@@ -27,6 +27,18 @@ enum HierarchyColumn {
     HierarchyColumn.totals => 'Totals',
   };
 
+  /// Names the column in stored widths. Spelled out rather than taken from
+  /// [name] or the index so renaming or reordering the enum doesn't lose
+  /// what users set.
+  String get storageKey => switch (this) {
+    HierarchyColumn.number => 'number',
+    HierarchyColumn.title => 'title',
+    HierarchyColumn.status => 'status',
+    HierarchyColumn.assignedTo => 'assignedTo',
+    HierarchyColumn.tags => 'tags',
+    HierarchyColumn.totals => 'totals',
+  };
+
   double get defaultWidth => switch (this) {
     HierarchyColumn.number => 64,
     HierarchyColumn.title => 280,

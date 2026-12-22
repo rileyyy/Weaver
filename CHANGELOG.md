@@ -47,6 +47,27 @@ because Milestone 9's "assigned to" field needs Milestone 10's users.
 - **`GET /api/admin/audit-log`**, admins only, paged, with `actorId` and
   `action` filters. Nothing can change or remove an entry.
 
+## 2026-12-22 — Change your own password
+
+`feature/change-own-password`.
+
+- **Anyone signed in can change their own password** from the header's
+  Change password button, entering the current one and the new one
+  twice. A wrong current password counts toward the sign-in lockout. The
+  change signs the account out on every other device; this one carries on
+  with a fresh session. Agent accounts can't set a password
+  (`POST /api/auth/password`).
+
+## 2026-12-22 — Hierarchy column widths remembered
+
+`feature/persist-hierarchy-column-widths`.
+
+- **Hierarchy column widths are remembered** on the device, for every
+  Space and View, after a reload and across tab switches. Only columns
+  you've resized are kept; the rest follow their defaults.
+- **The Hierarchy header's column dividers can be dragged again.** They
+  had no height, so they were neither visible nor grabbable.
+
 ## 2026-12-15 — App feedback, continued
 
 Tickets 01–07 of
