@@ -227,19 +227,6 @@ public class UserAdministrationService(
         }
     }
 
-    /// <summary>
-    /// Refresh tokens only; an access token already issued stays valid until it expires
-    /// (at most <c>JwtOptions.AccessTokenLifetime</c>), as after a normal logout.
-    /// </summary>
-    private async Task RevokeSessionsAsync(Guid userId, CancellationToken ct)
-    {
-        var now = _clock.GetUtcNow();
-        var active = await _db.RefreshTokens
-            .Where(t => t.UserId == userId && t.RevokedAtUtc == null)
-            .ToListAsync(ct);
-        foreach (var token in active)
-        {
-            token.Revoke(now);
-        }
-    }
+    private Task RevokeSessionsAsync(Guid userId, CancellationToken ct) =>
+        UserSessions.RevokeAllAsync(_db, userId, _clock.GetUtcNow(), ct);
 }

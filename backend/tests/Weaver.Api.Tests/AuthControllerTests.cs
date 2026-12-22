@@ -70,6 +70,20 @@ public class AuthControllerTests
     }
 
     [Test]
+    public async Task ChangePassword_ChangesTheSignedInUsersPassword_AndReturnsTheFreshSession()
+    {
+        var user = MakeUser();
+        SetAuthenticatedUser(user.Id);
+        _auth.Setup(a => a.ChangePasswordAsync(user.Id, "current password", "a new password!", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MakeAuthResult(user));
+
+        var result = await _controller.ChangePassword(new ChangePasswordRequest("current password", "a new password!"));
+
+        var ok = result.Result as OkObjectResult;
+        Assert.That((ok?.Value as AuthResponse)?.RefreshToken, Is.EqualTo("refresh-token"));
+    }
+
+    [Test]
     public async Task Me_ReturnsTheUserIdentifiedByTheAccessTokensSubClaim()
     {
         var user = MakeUser();
