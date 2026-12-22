@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/models/flattened_tree_row.dart';
 import 'package:weaver/features/board/models/space_header_row.dart';
 import 'package:weaver/features/board/state/flatten_tree.dart';
 import 'package:weaver/features/board/views/hierarchy/hierarchy_column.dart';
-import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths.dart';
+import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths_view_model.dart';
 import 'package:weaver/features/board/views/hierarchy/widgets/hierarchy_header_row.dart';
 import 'package:weaver/features/board/views/hierarchy/widgets/hierarchy_item_tile.dart';
 import 'package:weaver/features/board/widgets/space_section_header.dart';
@@ -20,14 +22,16 @@ import 'package:weaver/shared/widgets/load_error_view.dart';
 /// Columns, left to right: a work-item-number column, a title column (whose
 /// expand/collapse caret and text indent together by depth, as in a file
 /// tree), then Status, Assigned To, Tags and, when the Space has a field
-/// that rolls up, Totals — every column independently
-/// resizable by dragging the header dividers. Column widths are pure view state, like the collapse
-/// set below — not persisted. When the columns are wider than the screen,
-/// header and rows scroll horizontally together.
+/// that rolls up, Totals — every column independently resizable by dragging
+/// the header dividers. Column widths are remembered on the device (see
+/// [HierarchyColumnWidthsViewModel]); the collapse set below is view state
+/// only. When the columns are wider than the screen, header and rows scroll
+/// horizontally together.
 class HierarchyView extends StatefulWidget {
   const HierarchyView({
     super.key,
     required this.viewModel,
+    required this.columnWidths,
     required this.onItemOpened,
     required this.onAssignRequested,
     required this.onAddTagsRequested,
@@ -35,6 +39,7 @@ class HierarchyView extends StatefulWidget {
   });
 
   final BoardViewModel viewModel;
+  final HierarchyColumnWidthsViewModel columnWidths;
   final void Function(Space space) onSpaceTapped;
   final void Function(String workItemId) onItemOpened;
   final void Function(String workItemId, String? currentAssigneeId)
@@ -48,15 +53,26 @@ class HierarchyView extends StatefulWidget {
 
 class _HierarchyViewState extends State<HierarchyView> {
   final Set<String> _collapsedIds = {};
-  HierarchyColumnWidths _columnWidths = HierarchyColumnWidths();
 
-  void _resizeColumn(HierarchyColumn column, double deltaX) {
-    setState(() => _columnWidths = _columnWidths.resized(column, deltaX));
+  @override
+  void initState() {
+    super.initState();
+    // Read once per run, usually while the hierarchy itself is still
+    // loading, so the stored widths are in place by the first table frame.
+    unawaited(widget.columnWidths.load());
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.columnWidths,
+      builder: (context, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final viewModel = widget.viewModel;
+    final columnWidths = widget.columnWidths.widths;
 
     if (viewModel.isHierarchyLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -76,14 +92,15 @@ class _HierarchyViewState extends State<HierarchyView> {
     final columns = HierarchyColumn.shown(
       withTotals: !viewModel.hierarchyRollUps.isEmpty,
     );
-    final rowWidth = _columnWidths.rowWidthOf(columns);
+    final rowWidth = columnWidths.rowWidthOf(columns);
 
     final table = Column(
       children: [
         HierarchyHeaderRow(
           columns: columns,
-          columnWidths: _columnWidths,
-          onResize: _resizeColumn,
+          columnWidths: columnWidths,
+          onResize: widget.columnWidths.resize,
+          onResizeEnd: widget.columnWidths.saveResize,
         ),
         Expanded(
           child: rows.isEmpty
@@ -105,7 +122,7 @@ class _HierarchyViewState extends State<HierarchyView> {
                       node: node,
                       depth: row.depth,
                       columns: columns,
-                      columnWidths: _columnWidths,
+                      columnWidths: columnWidths,
                       isCollapsed: _collapsedIds.contains(node.item.id),
                       onToggleCollapsed: () => setState(() {
                         if (!_collapsedIds.remove(node.item.id)) {
