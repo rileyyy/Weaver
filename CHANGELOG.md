@@ -33,6 +33,16 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-22 — Hierarchy column widths remembered
+
+`feature/persist-hierarchy-column-widths`.
+
+- **Hierarchy column widths are remembered** on the device, for every
+  Space and View, after a reload and across tab switches. Only columns
+  you've resized are kept; the rest follow their defaults.
+- **The Hierarchy header's column dividers can be dragged again.** They
+  had no height, so they were neither visible nor grabbable.
+
 ## 2026-12-15 — App feedback, continued
 
 Tickets 01–07 of
