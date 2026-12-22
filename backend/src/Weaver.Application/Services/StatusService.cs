@@ -17,6 +17,11 @@ public class StatusService(IWeaverDbContext db, IAdminAuthorizer admins, IServer
 
     protected override int MinimumCount => 1;
 
+    protected override LookupAuditActions AuditActions => LookupAuditActions.Status;
+
+    protected override object AuditStateOf(Status value) =>
+        new { value.Name, value.Category, value.Color, value.SpaceId };
+
     public Task<Status> CreateAsync(
         Guid actorUserId,
         Guid spaceId,

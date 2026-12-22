@@ -11,6 +11,10 @@ public class WorkItemPriorityService(IWeaverDbContext db, IAdminAuthorizer admin
 
     protected override string Kind => "Priority";
 
+    protected override LookupAuditActions AuditActions => LookupAuditActions.Priority;
+
+    protected override object AuditStateOf(WorkItemPriority value) => new { value.Name, value.SpaceId };
+
     public Task<WorkItemPriority> CreateAsync(Guid actorUserId, Guid spaceId, string name, CancellationToken ct = default) =>
         AddAsync(actorUserId, spaceId, order => WorkItemPriority.Create(spaceId, name, order), ct);
 

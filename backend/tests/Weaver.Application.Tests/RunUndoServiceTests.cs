@@ -469,6 +469,40 @@ public class RunUndoServiceTests
         Assert.That((await ReadAsync(hall.Id)).StartDate, Is.EqualTo(Monday));
     }
 
+    [Test]
+    public async Task AnUndo_IsRecordedInTheAuditLog_AgainstTheRun()
+    {
+        var hall = await CreateAsync("Paint the hall");
+        AsAgent();
+        await _workItems.RescheduleAsync(hall.Id, Monday, Friday);
+
+        await AsAdmin(() => _undo.UndoAsync(Run));
+
+        var entry = await _db.AdminAuditLog.SingleAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(entry.Action, Is.EqualTo(AdminAuditAction.RunUndone));
+            Assert.That(entry.ActorUserId, Is.EqualTo(_admin.Id));
+            Assert.That(entry.TargetType, Is.EqualTo(AdminAuditTargetType.Run));
+            Assert.That(entry.TargetId, Is.EqualTo(_agent.Id));
+            Assert.That(entry.TargetName, Is.EqualTo(RunId));
+            Assert.That(entry.Details, Does.Contain(_agentKey.Id.ToString()));
+            Assert.That(entry.Details, Does.Contain("\"Undone\":2"));
+        });
+    }
+
+    [Test]
+    public async Task ARefusedOrUnknownUndo_RecordsNothing()
+    {
+        AsAdminNow();
+        Assert.ThrowsAsync<RunNotFoundException>(() => _undo.UndoAsync(Run));
+        var member = TestUsers.Add(_db, "member");
+        _caller.Current = new Caller(member.Id, null, null);
+        Assert.ThrowsAsync<AdminRequiredException>(() => _undo.UndoAsync(Run));
+
+        Assert.That(await _db.AdminAuditLog.AnyAsync(), Is.False);
+    }
+
     private static RunUndoOutcome OutcomeOf(RunUndoResult result, string field) =>
         result.Changes.Single(c => c.Field == field).Outcome;
 

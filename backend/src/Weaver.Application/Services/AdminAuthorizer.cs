@@ -9,11 +9,11 @@ public class AdminAuthorizer(IWeaverDbContext db) : IAdminAuthorizer
 {
     private readonly IWeaverDbContext _db = db;
 
-    public async Task EnsureAdminAsync(Guid userId, CancellationToken ct = default)
+    public async Task<AdminActor> EnsureAdminAsync(Guid userId, CancellationToken ct = default)
     {
         var caller = await _db.Users
             .Where(u => u.Id == userId)
-            .Select(u => new { u.Kind, u.IsAdmin, IsActive = u.DeactivatedAtUtc == null })
+            .Select(u => new { u.Kind, u.IsAdmin, u.Username, IsActive = u.DeactivatedAtUtc == null })
             .FirstOrDefaultAsync(ct);
 
         // Checked before IsAdmin, so an agent flagged as an admin before GrantAdmin refused
@@ -27,5 +27,7 @@ public class AdminAuthorizer(IWeaverDbContext db) : IAdminAuthorizer
         {
             throw new AdminRequiredException();
         }
+
+        return new AdminActor(userId, caller.Username);
     }
 }

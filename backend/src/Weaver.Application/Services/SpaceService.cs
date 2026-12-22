@@ -11,6 +11,7 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
     private readonly IWeaverDbContext _db = db;
     private readonly IAdminAuthorizer _admins = admins;
     private readonly ICallerContext _caller = caller;
+    private readonly AdminAuditRecorder _audit = new AdminAuditRecorder(db);
 
     public async Task<IReadOnlyList<Space>> GetAllAsync(CancellationToken ct = default) =>
         await _db.Spaces.AsNoTracking().OrderBy(s => s.Name).ThenBy(s => s.Id).ToListAsync(ct);
@@ -20,7 +21,7 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
 
     public async Task<Space> CreateAsync(string name, CancellationToken ct = default)
     {
-        await EnsureAdminAsync(ct);
+        var admin = await EnsureAdminAsync(ct);
 
         var space = Space.Create(name);
         await EnsureNameFreeAsync(space.Name, exceptId: null, ct);
@@ -30,13 +31,14 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
         _db.WorkItemPriorities.AddRange(SpaceDefaults.PrioritiesFor(space.Id));
         _db.WorkItemTypes.AddRange(SpaceDefaults.TypesFor(space.Id));
         Record(space.Id, SpaceHistoryField.Created, null, space.Name);
+        _audit.Record(admin, AdminAuditAction.SpaceCreated, AdminAuditTarget.Space(space), new { space.Name });
         await SaveAsync(space.Name, ct);
         return space;
     }
 
     public async Task<Space> RenameAsync(Guid id, string name, CancellationToken ct = default)
     {
-        await EnsureAdminAsync(ct);
+        var admin = await EnsureAdminAsync(ct);
 
         var space = await FindForEditAsync(id, ct);
         var changes = space.Rename(name);
@@ -47,6 +49,7 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
 
         await EnsureNameFreeAsync(space.Name, exceptId: id, ct);
         RecordAll(id, changes);
+        AuditAll(admin, AdminAuditAction.SpaceRenamed, space, changes);
 
         await SaveAsync(space.Name, ct);
         return space;
@@ -54,10 +57,12 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
 
     public async Task<Space> SetDoneHidingPeriodAsync(Guid id, int days, CancellationToken ct = default)
     {
-        await EnsureAdminAsync(ct);
+        var admin = await EnsureAdminAsync(ct);
 
         var space = await FindForEditAsync(id, ct);
-        RecordAll(id, space.SetDoneHidingPeriod(days));
+        var changes = space.SetDoneHidingPeriod(days);
+        RecordAll(id, changes);
+        AuditAll(admin, AdminAuditAction.SpaceDoneHidingChanged, space, changes);
 
         await _db.SaveChangesAsync(ct);
         return space;
@@ -66,7 +71,7 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
     private async Task<Space> FindForEditAsync(Guid id, CancellationToken ct) =>
         await _db.Spaces.FindAsync([id], ct) ?? throw new EntityNotFoundException(nameof(Space), id);
 
-    private Task EnsureAdminAsync(CancellationToken ct) => _admins.EnsureAdminAsync(_caller.Current.AccountId, ct);
+    private Task<AdminActor> EnsureAdminAsync(CancellationToken ct) => _admins.EnsureAdminAsync(_caller.Current.AccountId, ct);
 
     /// <summary>
     /// "Home" and "home" would be indistinguishable in a switcher, so names are compared
@@ -98,6 +103,14 @@ public class SpaceService(IWeaverDbContext db, IAdminAuthorizer admins, ICallerC
         foreach (var change in changes)
         {
             Record(spaceId, change.Field, change.OldValue, change.NewValue);
+        }
+    }
+
+    private void AuditAll(AdminActor admin, string action, Space space, IEnumerable<FieldChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            _audit.Record(admin, action, AdminAuditTarget.Space(space), AdminAuditRecorder.Change(change.OldValue, change.NewValue));
         }
     }
 

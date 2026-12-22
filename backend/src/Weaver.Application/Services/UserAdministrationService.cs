@@ -19,6 +19,7 @@ public class UserAdministrationService(
     private readonly IPasswordHasher<User> _passwordHasher = passwordHasher;
     private readonly TimeProvider _clock = clock;
     private readonly WorkItemHistoryRecorder _history = new WorkItemHistoryRecorder(db, caller);
+    private readonly AdminAuditRecorder _audit = new AdminAuditRecorder(db);
 
     public async Task<IReadOnlyList<User>> ListAsync(Guid actorUserId, CancellationToken ct = default)
     {
@@ -33,7 +34,7 @@ public class UserAdministrationService(
         bool isAdmin,
         CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         var (trimmed, normalized) = UserCredentials.NormalizeUsername(username);
         UserCredentials.ValidatePassword(password);
@@ -42,6 +43,7 @@ public class UserAdministrationService(
         var user = User.CreateHuman(trimmed, normalized, isAdmin);
         user.SetPasswordHash(_passwordHasher.HashPassword(user, password));
         _db.Users.Add(user);
+        _audit.Record(admin, AdminAuditAction.UserCreated, AdminAuditTarget.Account(user), new { user.Username, user.IsAdmin });
 
         await SaveUsernameChangeAsync(trimmed, ct);
         return user;
@@ -49,13 +51,20 @@ public class UserAdministrationService(
 
     public async Task<User> RenameAsync(Guid actorUserId, Guid userId, string username, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         var (trimmed, normalized) = UserCredentials.NormalizeUsername(username);
         var user = await FindAsync(userId, ct);
         await EnsureUsernameFreeAsync(trimmed, normalized, exceptUserId: userId, ct);
 
+        var oldUsername = user.Username;
         user.Rename(trimmed, normalized);
+        if (oldUsername != user.Username)
+        {
+            _audit.Record(
+                admin, AdminAuditAction.UserRenamed, AdminAuditTarget.Account(user), AdminAuditRecorder.Change(oldUsername, user.Username));
+        }
+
         await SaveUsernameChangeAsync(trimmed, ct);
         return user;
     }
@@ -66,7 +75,7 @@ public class UserAdministrationService(
         string password,
         CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         UserCredentials.ValidatePassword(password);
         var user = await FindAsync(userId, ct);
@@ -74,6 +83,8 @@ public class UserAdministrationService(
         user.SetPasswordHash(_passwordHasher.HashPassword(user, password));
         user.ClearLockout();
         await RevokeSessionsAsync(userId, ct);
+        // Only that it happened: neither the password nor its hash belongs in the log.
+        _audit.Record(admin, AdminAuditAction.UserPasswordReset, AdminAuditTarget.Account(user));
 
         await _db.SaveChangesAsync(ct);
         return user;
@@ -81,10 +92,11 @@ public class UserAdministrationService(
 
     public async Task<User> UnlockAsync(Guid actorUserId, Guid userId, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         var user = await FindAsync(userId, ct);
         user.ClearLockout();
+        _audit.Record(admin, AdminAuditAction.UserUnlocked, AdminAuditTarget.Account(user));
 
         await _db.SaveChangesAsync(ct);
         return user;
@@ -92,9 +104,10 @@ public class UserAdministrationService(
 
     public async Task<User> SetAdminAsync(Guid actorUserId, Guid userId, bool isAdmin, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         var user = await FindAsync(userId, ct);
+        var wasAdmin = user.IsAdmin;
         if (isAdmin)
         {
             user.GrantAdmin();
@@ -105,15 +118,22 @@ public class UserAdministrationService(
             user.RevokeAdmin();
         }
 
+        if (wasAdmin != user.IsAdmin)
+        {
+            var action = user.IsAdmin ? AdminAuditAction.UserAdminGranted : AdminAuditAction.UserAdminRevoked;
+            _audit.Record(admin, action, AdminAuditTarget.Account(user));
+        }
+
         await _db.SaveChangesAsync(ct);
         return user;
     }
 
     public async Task<User> SetActiveAsync(Guid actorUserId, Guid userId, bool isActive, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
 
         var user = await FindAsync(userId, ct);
+        var wasActive = user.IsActive;
         if (isActive)
         {
             user.Reactivate();
@@ -127,13 +147,18 @@ public class UserAdministrationService(
             await RevokeSessionsAsync(userId, ct);
         }
 
+        if (wasActive != user.IsActive)
+        {
+            _audit.Record(admin, ActivationAction(user), AdminAuditTarget.Account(user));
+        }
+
         await _db.SaveChangesAsync(ct);
         return user;
     }
 
     public async Task DeleteAsync(Guid actorUserId, Guid userId, CancellationToken ct = default)
     {
-        await _admins.EnsureAdminAsync(actorUserId, ct);
+        var admin = await _admins.EnsureAdminAsync(actorUserId, ct);
         EnsureNotOwnAccount(actorUserId, userId);
 
         var user = await FindAsync(userId, ct);
@@ -158,6 +183,7 @@ public class UserAdministrationService(
         _db.RefreshTokens.RemoveRange(await _db.RefreshTokens.Where(t => t.UserId == userId).ToListAsync(ct));
         _db.ApiKeys.RemoveRange(await _db.ApiKeys.Where(k => k.UserId == userId).ToListAsync(ct));
         _db.Users.Remove(user);
+        _audit.Record(admin, AdminAuditAction.UserDeleted, AdminAuditTarget.Account(user), new { user.Username, user.Kind });
 
         await _db.SaveChangesAsync(ct);
     }
@@ -165,6 +191,14 @@ public class UserAdministrationService(
     private async Task<User> FindAsync(Guid userId, CancellationToken ct) =>
         await _db.Users.FindAsync([userId], ct)
         ?? throw new EntityNotFoundException(nameof(User), userId);
+
+    private static string ActivationAction(User account) => (account.Kind, account.IsActive) switch
+    {
+        (UserKind.Agent, true) => AdminAuditAction.AgentReactivated,
+        (UserKind.Agent, false) => AdminAuditAction.AgentDeactivated,
+        (_, true) => AdminAuditAction.UserReactivated,
+        (_, false) => AdminAuditAction.UserDeactivated,
+    };
 
     private static void EnsureNotOwnAccount(Guid actorUserId, Guid userId)
     {

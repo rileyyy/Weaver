@@ -38,6 +38,7 @@ public static class DependencyInjection
             .AddScoped<IWorkItemChangesService, WorkItemChangesService>()
             .AddScoped<IRunReportService, RunReportService>()
             .AddScoped<IRunUndoService, RunUndoService>()
+            .AddScoped<IAdminAuditLogService, AdminAuditLogService>()
             .AddScoped<IWorkItemQueryService, WorkItemQueryService>()
             .AddScoped<ISpaceService, SpaceService>()
             .AddScoped<ISpaceHistoryService, SpaceHistoryService>()

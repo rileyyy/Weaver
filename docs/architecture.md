@@ -1004,6 +1004,31 @@ A View is a stored instance of the work-item query plus a layout
   admin can't be demoted, deactivated or deleted (`LastAdminException`),
   and an admin can't deactivate or delete their own account
   (`OwnAccountChangeException`); the page doesn't offer either.
+- **Every admin write records an audit log entry**
+  ([ADR-0011](adr/0011-admin-audit-log.md)): `AdminAuditEntry`, table
+  `AdminAuditLog`. `IAdminAuthorizer.EnsureAdminAsync` returns the
+  `AdminActor` it checked (id and username, from the same read), and
+  services pass it to `AdminAuditRecorder`, built per service like
+  `WorkItemHistoryRecorder`. The entry is added before the action's
+  `SaveChanges`, so a refused or failed write records nothing. The lookup
+  services record once in `LookupService` (create, edit, reorder, delete);
+  each kind gives its codes (`LookupAuditActions`) and the state it
+  records (`AuditStateOf`), and an edit records only when that state
+  changed. A reorder is recorded against the Space or Type that owns the
+  list. Run undo records inside its transaction, with the outcome counts.
+  - **Details are chosen per action**, never the entity: a password reset
+    has none, a key issue only `keyId`, `label` and `scope`. Nothing
+    serialises a `User` or `ApiKey`, so a hash can't slip in later.
+  - **No foreign keys**: the admin's and target's names are snapshots, so
+    entries survive renames and deletes and don't block deleting an account
+    the way history's `Restrict` keys do.
+  - **Codes are stored**: `AdminAuditAction` and `AdminAuditTargetType`
+    values are never renamed. Deactivating an agent through
+    `/api/admin/agents` goes through `UserAdministrationService`, which
+    records `agent.deactivated` once.
+  - `GET /api/admin/audit-log` (`IAdminAuditLogService`) reads it newest
+    first by `Id`, paged by offset like run reports, with optional `actorId`
+    and `action` filters. Nothing updates or deletes an entry.
 
 ### Agent accounts and API keys
 
@@ -1069,7 +1094,7 @@ A View is a stored instance of the work-item query plus a layout
   tools at all, and an integration test holds every MCP write tool to work
   items and comments. Creating and renaming Spaces is admin-only too. A
   new admin write (Spaces' statuses, Types,
-  retention) must call `IAdminAuthorizer`; purging the Trash is human-only
+  retention) must call `IAdminAuthorizer` and record an audit log entry; purging the Trash is human-only
   but not admin-only, so it needs its own agent check.
 
 ## MCP
@@ -1569,6 +1594,12 @@ with an agent key, so it can't do anything that key couldn't.
   removed.
 - **Spaces are the first tab** (`SpacesTab`): add and rename, no delete
   or reorder. They're listed by name.
+- **The Audit log tab is last** (`AuditLogTab`, `AdminAuditLogViewModel`),
+  paged like Runs. It loads whenever it's shown (TabBarView rebuilds it), so
+  it includes what was just changed on the other tabs. Filters are applied
+  from an entry ("Only alice", "Only “Renamed user”") and cleared from
+  chips, so the tab needs no list of admins or action codes; an action code
+  the app doesn't know is shown as it is.
 
 ### Repeating items in the UI
 

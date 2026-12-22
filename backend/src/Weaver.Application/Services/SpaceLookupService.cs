@@ -31,5 +31,8 @@ public abstract class SpaceLookupService<T>(IWeaverDbContext db, IAdminAuthorize
         return await AddWithinAsync(actorUserId, InSpace(spaceId), create, ct);
     }
 
+    private protected override async Task<AdminAuditTarget> AuditScopeOfAsync(T value, CancellationToken ct) =>
+        AdminAuditTarget.Space(await Db.Spaces.AsNoTracking().SingleAsync(s => s.Id == value.SpaceId, ct));
+
     private IQueryable<T> InSpace(Guid spaceId) => Values.Where(v => v.SpaceId == spaceId);
 }
