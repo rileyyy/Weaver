@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// The header's Filters, Admin and Sign-out buttons.
+/// The header's Filters, Appearance, Admin, Change-password and Sign-out
+/// buttons.
 class HeaderActionButtons extends StatelessWidget {
   const HeaderActionButtons({
     super.key,
@@ -9,6 +10,7 @@ class HeaderActionButtons extends StatelessWidget {
     this.onLogout,
     this.onOpenAdmin,
     this.onOpenAppearance,
+    this.onChangePassword,
   });
 
   /// Marks the Filters button while a filter that lives only in its dialog
@@ -24,6 +26,9 @@ class HeaderActionButtons extends StatelessWidget {
 
   /// Null leaves out the Appearance button, e.g. in the collapsed header.
   final VoidCallback? onOpenAppearance;
+
+  /// Null leaves out the Change-password button, e.g. in the collapsed header.
+  final VoidCallback? onChangePassword;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +55,12 @@ class HeaderActionButtons extends StatelessWidget {
             icon: const Icon(Icons.settings),
             tooltip: 'Admin',
             onPressed: openAdmin,
+          ),
+        if (onChangePassword case final changePassword?)
+          IconButton(
+            icon: const Icon(Icons.password),
+            tooltip: 'Change password',
+            onPressed: changePassword,
           ),
         if (onLogout case final logout?)
           IconButton(

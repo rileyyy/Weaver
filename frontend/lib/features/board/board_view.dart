@@ -5,6 +5,8 @@ import 'package:weaver/core/di/injection.dart';
 import 'package:weaver/core/theme/app_theme.dart';
 import 'package:weaver/core/theme/appearance_dialog.dart';
 import 'package:weaver/core/theme/appearance_view_model.dart';
+import 'package:weaver/features/account/change_password_dialog.dart';
+import 'package:weaver/features/account/change_password_view_model.dart';
 import 'package:weaver/features/board/agenda_view_model.dart';
 import 'package:weaver/features/board/board_view_model.dart';
 import 'package:weaver/features/board/data/last_shown_tracker.dart';
@@ -347,6 +349,15 @@ class _BoardViewState extends State<BoardView>
     if (changed) _refreshAfterDetailEdits();
   }
 
+  Future<void> _openChangePassword() async {
+    final viewModel = getIt<ChangePasswordViewModel>();
+    try {
+      await showChangePasswordDialog(context, viewModel);
+    } finally {
+      viewModel.dispose();
+    }
+  }
+
   /// Admins can rename or delete statuses and change accounts, none of which
   /// goes through [BoardViewModel], so everything shown is reloaded after.
   Future<void> _openAdmin(AdminPageOpener openAdmin) async {
@@ -496,6 +507,7 @@ class _BoardViewState extends State<BoardView>
                         getIt<AppearanceViewModel>(),
                       ),
                     ),
+                    onChangePassword: () => unawaited(_openChangePassword()),
                   ),
                   Expanded(
                     // The header already keeps clear of the top inset.
