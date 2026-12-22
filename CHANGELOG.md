@@ -33,6 +33,17 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-22 — Change your own password
+
+`feature/change-own-password`.
+
+- **Anyone signed in can change their own password** from the header's
+  Change password button, entering the current one and the new one
+  twice. A wrong current password counts toward the sign-in lockout. The
+  change signs the account out on every other device; this one carries on
+  with a fresh session. Agent accounts can't set a password
+  (`POST /api/auth/password`).
+
 ## 2026-12-22 — Hierarchy column widths remembered
 
 `feature/persist-hierarchy-column-widths`.

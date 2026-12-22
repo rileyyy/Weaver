@@ -293,6 +293,102 @@ public class AuthServiceTests
         Assert.ThrowsAsync<InvalidCredentialsException>(() => _service.LoginAsync("nightly", ValidPassword));
     }
 
+    private const string NewPassword = "a brand new passphrase";
+
+    [Test]
+    public async Task ChangePasswordAsync_WithTheCorrectCurrentPassword_ReplacesThePassword()
+    {
+        var user = AddUser("alice");
+
+        await _service.ChangePasswordAsync(user.Id, ValidPassword, NewPassword);
+
+        Assert.ThrowsAsync<InvalidCredentialsException>(() => _service.LoginAsync("alice", ValidPassword));
+        Assert.That((await _service.LoginAsync("alice", NewPassword)).User.Id, Is.EqualTo(user.Id));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_RevokesEveryOtherSession_AndReturnsAWorkingOne()
+    {
+        var first = await SignInNewUserAsync("alice");
+        var second = await _service.LoginAsync("alice", ValidPassword);
+
+        var changed = await _service.ChangePasswordAsync(first.User.Id, ValidPassword, NewPassword);
+
+        Assert.ThrowsAsync<InvalidRefreshTokenException>(() => _service.RefreshAsync(first.RefreshToken));
+        Assert.ThrowsAsync<InvalidRefreshTokenException>(() => _service.RefreshAsync(second.RefreshToken));
+        Assert.That((await _service.RefreshAsync(changed.RefreshToken)).User.Id, Is.EqualTo(first.User.Id));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_WithAWrongCurrentPassword_IsRejectedAndKeepsThePassword()
+    {
+        var session = await SignInNewUserAsync("alice");
+
+        Assert.ThrowsAsync<CurrentPasswordRejectedException>(
+            () => _service.ChangePasswordAsync(session.User.Id, "not my password at all", NewPassword));
+
+        Assert.That((await _service.LoginAsync("alice", ValidPassword)).User.Id, Is.EqualTo(session.User.Id));
+        Assert.That((await _service.RefreshAsync(session.RefreshToken)).RefreshToken, Is.Not.Empty, "sessions untouched");
+    }
+
+    [Test]
+    public void ChangePasswordAsync_WrongCurrentPasswords_CountTowardTheLoginLockout()
+    {
+        var user = AddUser("alice");
+
+        for (var i = 0; i < User.MaxFailedLoginAttempts; i++)
+        {
+            Assert.ThrowsAsync<CurrentPasswordRejectedException>(
+                () => _service.ChangePasswordAsync(user.Id, "not my password at all", NewPassword));
+        }
+
+        Assert.ThrowsAsync<InvalidCredentialsException>(() => _service.LoginAsync("alice", ValidPassword));
+        var lockedOut = Assert.ThrowsAsync<CurrentPasswordRejectedException>(
+            () => _service.ChangePasswordAsync(user.Id, ValidPassword, NewPassword));
+        Assert.That(lockedOut!.Message, Does.Contain("Too many"));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ClearsEarlierFailedAttempts()
+    {
+        var user = AddUser("alice");
+        Assert.ThrowsAsync<InvalidCredentialsException>(() => _service.LoginAsync("alice", "wrong password entirely"));
+
+        await _service.ChangePasswordAsync(user.Id, ValidPassword, NewPassword);
+
+        Assert.That((await _db.Users.SingleAsync()).FailedLoginAttempts, Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ToAPasswordThePolicyRefuses_ThrowsInvalidPasswordAndKeepsTheOldOne()
+    {
+        var user = AddUser("alice");
+
+        Assert.ThrowsAsync<InvalidPasswordException>(() => _service.ChangePasswordAsync(user.Id, ValidPassword, "short"));
+
+        Assert.That((await _service.LoginAsync("alice", ValidPassword)).User.Id, Is.EqualTo(user.Id));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ForAnAgent_IsRefused()
+    {
+        var agent = User.CreateAgent("nightly", null);
+        _db.Users.Add(agent);
+        await _db.SaveChangesAsync();
+
+        Assert.ThrowsAsync<NotAHumanAccountException>(() => _service.ChangePasswordAsync(agent.Id, ValidPassword, NewPassword));
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_ForADeactivatedUser_IsRejectedAsAnInvalidAccessToken()
+    {
+        var user = AddUser("alice");
+        user.Deactivate(_clock.GetUtcNow());
+        await _db.SaveChangesAsync();
+
+        Assert.ThrowsAsync<InvalidAccessTokenException>(() => _service.ChangePasswordAsync(user.Id, ValidPassword, NewPassword));
+    }
+
     private User AddUser(string username)
     {
         var (trimmed, normalized) = UserCredentials.NormalizeUsername(username);

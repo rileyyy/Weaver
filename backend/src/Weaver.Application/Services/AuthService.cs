@@ -114,6 +114,53 @@ public class AuthService(
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task<AuthResult> ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken ct = default)
+    {
+        var user = await _db.Users.FindAsync([userId], ct);
+        // A deactivated user's access token outlives the deactivation by up to its lifetime.
+        if (user is null || !user.IsActive)
+        {
+            throw new InvalidAccessTokenException();
+        }
+
+        if (user.Kind == UserKind.Agent)
+        {
+            throw new NotAHumanAccountException(user.Username, "Agent accounts sign in with API keys, not a password.");
+        }
+
+        UserCredentials.ValidatePassword(newPassword);
+        await VerifyCurrentPasswordAsync(user, currentPassword, ct);
+
+        user.SetPasswordHash(_passwordHasher.HashPassword(user, newPassword));
+        user.ClearLockout();
+        await UserSessions.RevokeAllAsync(_db, user.Id, _clock.GetUtcNow(), ct);
+
+        return await IssueTokensAsync(user, ct);
+    }
+
+    /// <summary>
+    /// Counts toward the same lockout as a failed login, so a stolen session can't be used to
+    /// guess the password any faster than the sign-in screen allows.
+    /// </summary>
+    private async Task VerifyCurrentPasswordAsync(User user, string currentPassword, CancellationToken ct)
+    {
+        if (user.IsLockedOutAt(_clock.GetUtcNow()))
+        {
+            throw CurrentPasswordRejectedException.LockedOut();
+        }
+
+        var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword ?? string.Empty);
+        if (verification == PasswordVerificationResult.Failed)
+        {
+            await RecordFailedLoginAsync(user, ct);
+            throw CurrentPasswordRejectedException.Incorrect();
+        }
+    }
+
     private async Task RevokeTokensIssuedFromAsync(RefreshToken token, CancellationToken ct)
     {
         var now = _clock.GetUtcNow();

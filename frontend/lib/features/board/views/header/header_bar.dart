@@ -33,6 +33,7 @@ class HeaderBar extends StatefulWidget {
     required this.tabController,
     this.onOpenAdmin,
     this.onOpenAppearance,
+    this.onChangePassword,
   });
 
   final bool isNarrow;
@@ -55,6 +56,7 @@ class HeaderBar extends StatefulWidget {
   final TabController tabController;
   final VoidCallback? onOpenAdmin;
   final VoidCallback? onOpenAppearance;
+  final VoidCallback? onChangePassword;
 
   @override
   State<HeaderBar> createState() => _HeaderBarState();
@@ -222,6 +224,7 @@ class _HeaderBarState extends State<HeaderBar> {
           onLogout: widget.onLogout,
           onOpenAdmin: widget.onOpenAdmin,
           onOpenAppearance: widget.onOpenAppearance,
+          onChangePassword: widget.onChangePassword,
         ),
         _collapseButton(),
       ],
@@ -260,6 +263,7 @@ class _HeaderBarState extends State<HeaderBar> {
                 onLogout: widget.onLogout,
                 onOpenAdmin: widget.onOpenAdmin,
                 onOpenAppearance: widget.onOpenAppearance,
+                onChangePassword: widget.onChangePassword,
               ),
             ),
             _collapseButton(),

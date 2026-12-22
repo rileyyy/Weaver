@@ -22,6 +22,11 @@ import 'package:weaver/core/theme/appearance_store.dart' as _i996;
 import 'package:weaver/core/theme/appearance_view_model.dart' as _i703;
 import 'package:weaver/core/theme/flutter_secure_appearance_store.dart'
     as _i880;
+import 'package:weaver/features/account/change_password_view_model.dart'
+    as _i856;
+import 'package:weaver/features/account/data/account_repository.dart' as _i553;
+import 'package:weaver/features/account/data/api_account_repository.dart'
+    as _i995;
 import 'package:weaver/features/admin/agent_admin_view_model.dart' as _i588;
 import 'package:weaver/features/admin/agent_keys_view_model.dart' as _i841;
 import 'package:weaver/features/admin/custom_field_admin_view_model.dart'
@@ -314,6 +319,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i202.ApiEndpoint>(),
       ),
     );
+    gh.lazySingleton<_i553.AccountRepository>(
+      () => _i995.ApiAccountRepository(
+        gh<_i519.Client>(),
+        gh<_i202.ApiEndpoint>(),
+      ),
+    );
     gh.factory<_i1031.AgendaViewModel>(
       () => _i1031.AgendaViewModel(gh<_i35.CalendarRepository>()),
     );
@@ -326,6 +337,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i930.TypeRepository>(
       () =>
           _i601.ApiTypeRepository(gh<_i519.Client>(), gh<_i202.ApiEndpoint>()),
+    );
+    gh.factory<_i856.ChangePasswordViewModel>(
+      () => _i856.ChangePasswordViewModel(
+        gh<_i553.AccountRepository>(),
+        gh<_i605.AuthSessionStore>(),
+      ),
     );
     gh.lazySingleton<_i522.BoardRepository>(
       () => _i436.ApiBoardRepository(
