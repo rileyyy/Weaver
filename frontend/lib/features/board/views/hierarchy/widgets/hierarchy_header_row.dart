@@ -11,11 +11,13 @@ class HierarchyHeaderRow extends StatelessWidget {
     required this.columns,
     required this.columnWidths,
     required this.onResize,
+    required this.onResizeEnd,
   });
 
   final List<HierarchyColumn> columns;
   final HierarchyColumnWidths columnWidths;
   final void Function(HierarchyColumn column, double deltaX) onResize;
+  final VoidCallback onResizeEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -34,18 +36,26 @@ class HierarchyHeaderRow extends StatelessWidget {
         vertical: 8,
         horizontal: hierarchyRowHorizontalPadding,
       ),
-      child: Row(
-        children: [
-          for (final column in columns) ...[
-            HeaderCell(
-              label: column.headerLabel,
-              width: columnWidths[column],
-              style: style,
-            ),
-            ResizeHandle(onDrag: (dx) => onResize(column, dx)),
+      // The handles have no height of their own; without stretching to the
+      // labels' height they'd be zero tall, so neither seen nor draggable.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final column in columns) ...[
+              HeaderCell(
+                label: column.headerLabel,
+                width: columnWidths[column],
+                style: style,
+              ),
+              ResizeHandle(
+                onDrag: (dx) => onResize(column, dx),
+                onDragEnd: onResizeEnd,
+              ),
+            ],
+            const Expanded(child: SizedBox()),
           ],
-          const Expanded(child: SizedBox()),
-        ],
+        ),
       ),
     );
   }
