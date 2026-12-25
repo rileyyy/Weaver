@@ -33,6 +33,23 @@ What shipped, newest first. Design reasoning lives in
 Milestones 9–11 were built in dependency order (10, then 9, then 11),
 because Milestone 9's "assigned to" field needs Milestone 10's users.
 
+## 2026-12-26 — Quick capture on Android
+
+`feature/android-quick-capture`.
+
+- **Share → Weaver from any app.** Text, links and images shared to
+  Weaver open a small "Add to Weaver" sheet: the title is prefilled from
+  the shared text (or the page title browsers send), the first link is
+  saved as a URL link and images as attachments, each removable before
+  saving. Pick the Space (the last one used is remembered) and optionally
+  type a When. Saving returns you to the app you shared from. Signed out,
+  you sign in first and the sheet opens straight after.
+- **"Add to Weaver" home-screen widget**, and the same action on the
+  launcher icon's long-press menu, open an empty sheet in two taps.
+- **No offline queue.** A save that can't reach the server keeps
+  everything in the sheet and says so; trying again after a part-way
+  failure finishes the item rather than adding it twice.
+
 ## 2026-12-22 — Admin audit log
 
 `feature/admin-audit-log` ([ADR-0011](docs/adr/0011-admin-audit-log.md)).

@@ -1621,6 +1621,40 @@ with an agent key, so it can't do anything that key couldn't.
 - The Repeating tab reloads on every visit, and a save or stop refreshes
   the board, since saving can create items straight away.
 
+### Quick capture (Android)
+
+- **Native code is a thin intake.** `MainActivity` reads `ACTION_SEND` /
+  `SEND_MULTIPLE` (text, images) and the widget's and launcher shortcut's
+  `com.example.weaver.QUICK_CAPTURE` action into a map held until Dart
+  asks for it over the `weaver/quick_capture` channel (`takePending`). It
+  only signals `captureArrived` to a running app, so a capture that
+  arrives before Flutter is listening, or while signed out, still waits.
+  Shared files are read into memory on arrival because a `content://`
+  grant ends with the intent; there's a 50 MiB memory guard per file, and
+  the server's own size limit and message apply after that.
+- **Parsing lives in Dart** (`CaptureDraft.fromPayload`), where it's unit
+  tested: the subject (browsers send the page title there) or the first
+  line becomes the title, the first URL becomes a URL link, and the rest
+  becomes the description.
+- **`QuickCaptureHost` wraps the signed-in screen**, which is what sends a
+  signed-out capture through sign-in and back: the host only exists once
+  `AuthGate` shows the board, and takes the waiting capture when it mounts.
+- **A save is a sequence of writes** (create, then When, URL link, each
+  file). `QuickCaptureViewModel` remembers which finished, so a retry after
+  a part-way failure completes the item instead of creating it twice.
+  There's no offline queue: nothing else in the app has one, and a failed
+  save keeps the sheet open with everything in it and says why.
+- **After a share is saved the user goes back to the sharing app**
+  (`finishShare`: `finish()` if the share started the activity,
+  `moveTaskToBack` if it arrived at a running Weaver, plus a toast). A
+  capture from the widget stays in Weaver with a snackbar offering Open.
+- **The widget is one button** (`QuickCaptureWidgetProvider`, plain
+  `AppWidgetProvider`, no plugin). Listing today's items there would need
+  its own sign-in, background refresh and storage shared with Dart, so it
+  was left out.
+- New items are top-level in the chosen Space, in its first status; the
+  last Space used is remembered per user on the device.
+
 ### Board, filters and views
 
 - **Views open in the header's View menu** (`ViewMenu`,

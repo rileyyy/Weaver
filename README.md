@@ -52,6 +52,11 @@ the API.
   size on tap, and on a phone you can take a photo and attach it directly.
   They're kept on their own storage path, not in the database. Agents can
   list and fetch them over MCP but not upload or delete them.
+- **Quick capture on Android.** Share text, a link or photos from any
+  app to Weaver, or tap the "Add to Weaver" home-screen widget (or the
+  launcher icon's long-press shortcut), and a small sheet adds an item:
+  title prefilled from what was shared, the link saved as a URL link,
+  images as attachments, an optional When, and the Space you used last.
 - **Markdown and checklists.** Descriptions and comments render Markdown.
   `- [ ]` task lines in a description are checkboxes you can tick, for
   checklists and shopping lists.
