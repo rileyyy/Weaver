@@ -9,6 +9,7 @@ import 'package:weaver/core/theme/appearance_view_model.dart';
 import 'package:weaver/features/admin/admin_view.dart';
 import 'package:weaver/features/auth/auth_gate.dart';
 import 'package:weaver/features/board/board_view.dart';
+import 'package:weaver/features/quick_capture/quick_capture_host.dart';
 import 'package:weaver/features/work_item_detail/work_item_detail_view.dart';
 
 class WeaverApp extends StatefulWidget {
@@ -49,10 +50,13 @@ class _WeaverAppState extends State<WeaverApp> {
       // The composition root: the only place that knows how features fit
       // together, so they don't import each other.
       home: AuthGate(
-        signedInBuilder: (user, onLogout) => BoardView(
-          onLogout: onLogout,
+        signedInBuilder: (user, onLogout) => QuickCaptureHost(
           openWorkItemDetails: showWorkItemDetailDialog,
-          openAdmin: user.isAdmin ? showAdminPage : null,
+          child: BoardView(
+            onLogout: onLogout,
+            openWorkItemDetails: showWorkItemDetailDialog,
+            openAdmin: user.isAdmin ? showAdminPage : null,
+          ),
         ),
       ),
     );
