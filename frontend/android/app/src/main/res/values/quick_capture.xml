@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_capture_label">Add to Weaver</string>
+    <string name="quick_capture_widget_description">Add an item to Weaver in two taps</string>
+    <color name="quick_capture_widget_background">#FFF3F0FA</color>
+    <color name="quick_capture_widget_text">#FF1D1B20</color>
+</resources>

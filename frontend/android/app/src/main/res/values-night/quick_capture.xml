@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quick_capture_widget_background">#FF2B2930</color>
+    <color name="quick_capture_widget_text">#FFE6E0E9</color>
+</resources>
