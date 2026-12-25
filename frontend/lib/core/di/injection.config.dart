@@ -110,6 +110,19 @@ import 'package:weaver/features/board/saved_views_view_model.dart' as _i726;
 import 'package:weaver/features/board/trash_view_model.dart' as _i773;
 import 'package:weaver/features/board/views/hierarchy/hierarchy_column_widths_view_model.dart'
     as _i835;
+import 'package:weaver/features/quick_capture/data/api_quick_capture_repository.dart'
+    as _i216;
+import 'package:weaver/features/quick_capture/data/capture_inbox.dart' as _i634;
+import 'package:weaver/features/quick_capture/data/capture_space_store.dart'
+    as _i792;
+import 'package:weaver/features/quick_capture/data/flutter_secure_capture_space_store.dart'
+    as _i832;
+import 'package:weaver/features/quick_capture/data/platform_capture_inbox.dart'
+    as _i235;
+import 'package:weaver/features/quick_capture/data/quick_capture_repository.dart'
+    as _i806;
+import 'package:weaver/features/quick_capture/quick_capture_view_model.dart'
+    as _i368;
 import 'package:weaver/features/work_item_detail/data/api_space_move_repository.dart'
     as _i758;
 import 'package:weaver/features/work_item_detail/data/api_work_item_attachment_repository.dart'
@@ -194,6 +207,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i418.AttachmentFiles>(
       () => _i868.FilePickerAttachmentFiles(),
+    );
+    gh.lazySingleton<_i634.CaptureInbox>(() => _i235.PlatformCaptureInbox());
+    gh.lazySingleton<_i792.CaptureSpaceStore>(
+      () => _i832.FlutterSecureCaptureSpaceStore(),
     );
     gh.lazySingleton<_i52.AttachmentCamera>(
       () => _i714.ImagePickerAttachmentCamera(),
@@ -336,6 +353,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i202.ApiEndpoint>(),
       ),
     );
+    gh.lazySingleton<_i806.QuickCaptureRepository>(
+      () => _i216.ApiQuickCaptureRepository(
+        gh<_i519.Client>(),
+        gh<_i202.ApiEndpoint>(),
+      ),
+    );
     gh.factory<_i1031.AgendaViewModel>(
       () => _i1031.AgendaViewModel(gh<_i35.CalendarRepository>()),
     );
@@ -429,6 +452,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i930.TypeRepository>(),
         gh<_i562.UserDirectoryRepository>(),
         gh<_i871.WorkItemSearchRepository>(),
+      ),
+    );
+    gh.factory<_i368.QuickCaptureViewModel>(
+      () => _i368.QuickCaptureViewModel(
+        gh<_i600.SpaceRepository>(),
+        gh<_i770.StatusRepository>(),
+        gh<_i806.QuickCaptureRepository>(),
+        gh<_i792.CaptureSpaceStore>(),
+        gh<_i875.CurrentUser>(),
       ),
     );
     gh.lazySingleton<_i377.LookupAdminRepository>(

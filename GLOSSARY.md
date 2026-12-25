@@ -95,6 +95,11 @@ don't show Backlog items. Its tab, grouped by parent, is hidden for now
 **Resolving** a When sets the item's dates and/or adds a blocked-by link;
 the phrase is kept. Until then the When is **unresolved**.
 
+**Quick capture**
+: Adding a work item from outside the board on Android: sharing to Weaver
+from another app, or the "Add to Weaver" home-screen widget. It opens a
+small sheet that saves a top-level item to a chosen Space.
+
 **Quick pick**
 : A When the detail dialog offers as one tap (this weekend, next week, next
 month). The server turns it into dates for today in the server time zone.

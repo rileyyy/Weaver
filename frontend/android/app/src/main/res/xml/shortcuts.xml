@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-pressing the launcher icon offers the same quick capture as the
+     widget, for anyone who'd rather not place a widget. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="quick_capture"
+        android:shortcutShortLabel="@string/quick_capture_label">
+        <intent
+            android:action="com.example.weaver.QUICK_CAPTURE"
+            android:targetClass="com.example.weaver.MainActivity"
+            android:targetPackage="com.example.weaver" />
+    </shortcut>
+</shortcuts>
